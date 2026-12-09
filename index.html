@@ -178,3 +178,115 @@ function render(){
 function tenencias(hs,V){
  const rows=hs.map(e=>{const g=e.v-e.x.c,q=S.px[e.t]||{},dv=q.prev?(e.p/q.prev-1)*100:null;
   return `<tr><td><b>${esc(e.t)}</b><span class="chip">${e.x.ty}</span><small>${esc(e.x.n||'')}</small><td>${nf(e.x.q,4)}<td>${mo(e.x.c/e.x.q)}<td><input class="pi" value="${nf(cv(e.p))}" onchange="setPx('${esc(e.t)}',this.value)" inputmode="decimal" aria-label="Precio actual de ${esc(e.t)}"><small>${q.live?'en vivo':q.h&&q.h.length?'manual':'de tu operación'} (${fd(e.d)})</small><td>${mo(e.v)}<td class="${cl(g)}">${S.gm==='%'?pc(g/e.x.c*100):mo(g)}<td class="${dv==null?'sm':cl(dv)}">${dv==null?'—':pc(dv)}</tr>`}).join('')||'<tr><td colspan="7" class="sm" style="text-align:left">No tenés tenencias activas.
+
+function historial(o,r){const now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
+ const ys=[...new Set([cy,...o.map(z=>+z.d.slice(0,4))])].sort((a,b)=>b-a);
+ const it=z=>{const t=esc(z.t),a=z.k==='d'?`Cobraste un dividendo de ${t}`:`${z.k==='c'?'Compraste':'Vendiste'} ${nf(z.q,4)} ${t}`,
+  b=z.k==='d'?'':`, a ${mo(z.p)} cada una${z.f?` más ${mo(z.f)} de comisión`:''}`;
+  return `<div class="li"><div><b>${a}</b><div class="sm">${fd2(z.d)}${b}</div>${z.k==='v'?`<div class="${cl(r[z.id])}">Resultado de la venta: ${mo(r[z.id])}</div>`:''}</div><div style="text-align:right"><b>${mo(tot(z))}</b><br><button onclick="twice(this,()=>borrar(${z.id}))" title="Borrar operación">Borrar</button></div></div>`};
+ const meses=MES.map((n,m)=>{const l=o.filter(z=>z.d.startsWith(yr+'-'+String(m+1).padStart(2,'0'))).sort(srt).reverse(),fut=yr>cy||(yr===cy&&m>cm),
+  sk=k=>l.filter(z=>z.k===k).reduce((s,z)=>s+tot(z),0),inv=sk('c'),ven=sk('v'),dv=sk('d');
+  const st=l.length?`${l.length} ${l.length===1?'transacción':'transacciones'}`:fut?'Mes futuro':'Sin transacciones';
+  return `<details${yr===cy&&m===cm?' open':''}><summary><b>${n}</b><span class="sm">${st}</span></summary>${l.length?`<div class="mini">${l.length} ${l.length===1?'transacción':'transacciones'} en el mes. Invertiste ${mo(inv)}${ven?`, vendiste ${mo(ven)}`:''}${dv?` y cobraste ${mo(dv)} en dividendos`:''}.</div>${l.map(it).join('')}`:'<div class="mini">No hiciste transacciones este mes.</div>'}</details>`}).join('');
+ return `<div class="card"><div class="hd"><h2>Historial de ${yr}</h2><select onchange="yr=+this.value;render()" aria-label="Año">${ys.map(y=>`<option${y===yr?' selected':''}>${y}</option>`).join('')}</select></div>${meses}</div>`}
+
+/* ---------- Acciones ---------- */
+const tb=k=>{tab=k;render()},per=k=>{S.per=k;save();render()},gm=k=>{S.gm=k;save();render()},tema=()=>{S.th=S.th==='dark'?'light':'dark';save();render()},pick=v=>{S.a=v;save();render()};
+const mon=c=>{if(c==='USD'&&!S.ccl)return ccModal();S.cur=c;save();render()};
+const setCcl=v=>{const n=num(v);if(n>0){S.ccl=n;S.cclFijo=true}save();render()};
+const setPx=(t,v)=>{const n=num(v)*(S.cur==='USD'&&S.ccl?S.ccl:1);if(n>0){const q=S.px[t]||{h:[]};q.h=(q.h||[]).slice(-300);q.h.push([Date.now(),n]);q.p=n;q.d=Date.now();q.live=0;S.px[t]=q}save();render()};
+const borrar=id=>{P().ops=P().ops.filter(z=>z.id!==id);save();render()};
+const cerrar=()=>E('ov').classList.remove('on'),abrir=h=>{E('md').innerHTML=h;E('ov').classList.add('on')};
+function twice(el,f){if(el.dataset.c)return f();const t=el.textContent;el.dataset.c=1;el.textContent='¿Seguro?';setTimeout(()=>{el.dataset.c='';el.textContent=t},2500)}
+function ccModal(){abrir(`<h2>Dólar CCL</h2><p class="sm">Para ver tus valores en dólares, ingresá cuántos pesos vale hoy un dólar CCL. Los dólares se calculan dividiendo los pesos por ese valor.</p><input id="cc" inputmode="decimal" placeholder="Pesos por dólar"><div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="okCc()">Ver en USD</button></div>`)}
+function okCc(){const n=num(E('cc').value);if(n<=0)return E('er').textContent='Ingresá un valor mayor a 0.';S.ccl=n;S.cur='USD';save();cerrar();render()}
+
+function opModal(t=''){kk='c';abrir(`<h2>Nueva operación</h2>
+ <div class="seg" style="margin-top:12px"><button id="k_c" class="on" onclick="setK('c')">Compra</button><button id="k_v" onclick="setK('v')">Venta</button><button id="k_d" onclick="setK('d')">Dividendo</button></div>
+ <div class="fg"><label class="w">Activo (ticker)<input id="ft" list="tk" value="${t}" placeholder="AAPL, MELI, GGAL…" oninput="auto(this.value)" autocomplete="off"></label>
+ <label id="lq">Cantidad<input id="fq" inputmode="decimal" oninput="tt()"></label>
+ <label id="lp">Precio por unidad<input id="fp" inputmode="decimal" oninput="tt()"></label>
+ <label class="w">Fecha<input id="fd" type="date" value="${hoy()}"></label></div>
+ <details style="margin-top:12px"><summary class="sm">Más opciones</summary><div class="fg" style="padding:0 12px 12px"><label>Tipo de activo<select id="fy"><option>CEDEAR<option>Acción<option>ETF<option>EE.UU.</select></label><label>Moneda del precio<select id="fc" onchange="tt()"><option>ARS<option>USD</select></label><label>Comisiones e impuestos<input id="ff" inputmode="decimal" value="0" oninput="tt()"></label><label>Notas<input id="fn"></label></div></details>
+ <p class="sm" id="pv" style="min-height:20px;margin:12px 0 0"></p><div class="err" id="er"></div>
+ <div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="guardarOp()">Guardar operación</button></div>`);if(t)auto(t)}
+function setK(k){kk=k;['c','v','d'].forEach(x=>E('k_'+x).className=x===k?'on':'');E('lq').style.display=k==='d'?'none':'';E('lp').firstChild.textContent=k==='d'?'Monto total cobrado':'Precio por unidad';tt()}
+function auto(v){const k=TK[rs(v)];if(/\.US$/i.test(v.trim()))E('fy').value='EE.UU.';else if(k)E('fy').value=k.ty}
+function tt(){const q=num(E('fq').value),p=num(E('fp').value),f=num(E('ff').value),u=E('fc').value;
+ E('pv').textContent=kk==='d'?(p?`Cobrás ${nf(p)} ${u}.`:''):q&&p?`${kk==='c'?'Total a pagar':'Total a cobrar'}: ${nf(q*p+(kk==='c'?f:-f))} ${u}.`:''}
+function guardarOp(){const k=kk,t=rs(E('ft').value)+(E('fy').value==='EE.UU.'?'.US':''),d=E('fd').value,usd=E('fc').value==='USD',fx=usd?S.ccl:1,er=m=>E('er').textContent=m;
+ const q=num(E('fq').value),p=num(E('fp').value)*fx,f=num(E('ff').value)*fx;
+ if(!t||!d)return er('Completá el ticker y la fecha.');
+ if(usd&&!S.ccl)return er('Para cargar en USD ingresá antes el CCL (botón USD de arriba) o cargá el precio en ARS.');
+ if(k!=='d'&&q<=0)return er('La cantidad debe ser mayor a 0.');
+ if(p<=0)return er(k==='d'?'Ingresá el monto cobrado.':'Ingresá el precio.');
+ const z={id:Date.now(),k,t,n:(TK[rs(t)]||{}).n||'',ty:E('fy').value,d,q:k==='d'?0:q,p:k==='d'?0:p,f:k==='d'?0:f,m:k==='d'?p:0,note:E('fn').value.trim()},o=[...P().ops,z];
+ if(k==='v'&&calc(o).bad===t)return er(`No podés vender más ${t} de los que tenés a esa fecha.`);
+ const ts=+new Date(d+'T12:00'),q0=S.px[t];if(k!=='d'&&(!q0||ts>=q0.d))S.px[t]={p,d:ts,h:q0?q0.h||[]:[]};
+ P().ops=o;save();cerrar();render()}
+
+function nuevoP(){abrir(`<h2>Nuevo portafolio</h2><label style="margin-top:12px">Nombre<input id="pn" placeholder="Mi portafolio"></label><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="crearP()">Crear portafolio</button></div>`)}
+function crearP(){const id='p'+Date.now();S.ps.push({id,name:E('pn').value.trim()||'Portafolio '+(S.ps.length+1),ops:[]});S.a=id;tab='t';save();cerrar();render()}
+function resp(){abrir(`<h2>Respaldo</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button onclick="verJ()">Ver JSON</button><button onclick="verC()">Ver CSV</button><button onclick="impJ()">Importar JSON</button></div>
+ <textarea id="ta" spellcheck="false" onfocus="this.select()"></textarea><p class="sm">Copiá el texto para guardar tu respaldo. Para restaurarlo, pegá un JSON y tocá Importar JSON.</p>
+ <div class="err" id="er"></div><div class="ft" style="justify-content:space-between"><button onclick="twice(this,borrarP)">Eliminar este portafolio</button><button class="pri" onclick="cerrar()">Cerrar</button></div>`);verJ()}
+const verJ=()=>{E('ta').value=JSON.stringify(S,(k,v)=>k==='ser'||k==='serTs'?undefined:v,1)};
+const verC=()=>{E('ta').value='portafolio,fecha,tipo,ticker,cantidad,precio_ars,comisiones_ars,dividendo_ars\n'+S.ps.flatMap(p=>p.ops.map(z=>['"'+p.name.replace(/"/g,'""')+'"',z.d,{c:'compra',v:'venta',d:'dividendo'}[z.k],z.t,z.q,z.p,z.f,z.m].join(','))).join('\n')};
+function impJ(){try{const x=JSON.parse(E('ta').value);if(!Array.isArray(x.ps))throw 0;norm(x);save();cerrar();render()}catch(e){E('er').textContent='El texto no es un respaldo JSON válido.'}}
+function borrarP(){S.ps=S.ps.filter(p=>p.id!==S.a);norm(S);save();cerrar();render()}
+
+/* ---------- Cotizaciones en vivo, directo desde el navegador ---------- */
+const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?'+encodeURIComponent(u)];
+let busy=0,vez=0;
+const isUS=t=>/\.US$/.test(t),base=t=>t.replace(/\.US$/,'');
+async function gj(u,directo){
+ const fs=directo?[x=>x]:[];fs.push(...(S.cfg.px==='A'?[PROX[0]]:S.cfg.px==='C'?[PROX[1]]:PROX));
+ for(const f of fs){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000),r=await fetch(f(u),{signal:c.signal,cache:'no-store'});clearTimeout(tm);if(r.ok)return await r.json()}catch(e){}}
+ throw new Error('sin respuesta')}
+/* Yahoo Finance: TICKER.BA (CEDEARs y acciones locales, en ARS) o TICKER de EE.UU. (USD, se pasa a ARS con el CCL) */
+async function yq(t,ty,full){
+ const us=isUS(t),k=us?S.ccl:1;if(!k)throw new Error('falta el CCL');
+ const j=await gj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(us?base(t):t+'.BA')+'?range='+(full?'1y':'5d')+'&interval=1d'),x=j.chart.result[0],c=x.indicators.quote[0].close,s=x.timestamp.map((a,i)=>[a*1000,c[i]]).filter(a=>a[1]!=null);
+ return{p:x.meta.regularMarketPrice*k,prev:(s.length>1?s[s.length-2][1]:x.meta.chartPreviousClose)*k,ts:x.meta.regularMarketTime*1000,ser:full?s.map(a=>[a[0],a[1]*k]):null}}
+/* Finnhub: precio en USD del subyacente; los CEDEARs se convierten con ratio y CCL (precio implícito) */
+async function fq(t,ty){
+ if(!S.cfg.key)throw new Error('falta la API key');
+ const us=isUS(t),a=TK[base(t)],r=a&&a.r&&a.r!=='-'?a.r.split(':').map(Number):null;
+ if(!S.ccl||(!us&&(!r||ty==='Acción')))throw new Error('no disponible');
+ const j=await gj('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(base(t).replace(/^BRKB$/,'BRK.B'))+'&token='+encodeURIComponent(S.cfg.key),true);
+ if(!j.c)throw new Error('sin datos');const k=S.ccl*(us?1:r[1]/r[0]);
+ return{p:j.c*k,prev:(j.pc||j.c)*k,ts:(j.t||Date.now()/1000)*1000,ser:null}}
+function tks(){const m={};S.ps.forEach(p=>{const{h}=calc(p.ops);for(const t in h)if(h[t].q>0)m[t]=h[t].ty});return Object.entries(m).slice(0,40)}
+async function actualizar(manual){
+ if(busy||(document.hidden&&!manual))return;busy=1;
+ const L=tks(),fail=[],now=Date.now();let i=0;
+ if(!S.cclFijo){try{const d=await gj('https://dolarapi.com/v1/dolares/contadoconliqui',true);if(d.venta>0)S.ccl=d.venta}catch(e){}}
+ const w=async()=>{while(i<L.length){const[t,ty]=L[i++];try{
+  const full=S.cfg.prov==='F'?0:!(S.ser[t]&&now-(S.serTs[t]||0)<216e5),q=S.cfg.prov==='F'?await fq(t,ty):await yq(t,ty,full),o=S.px[t]||{h:[]};
+  S.px[t]={...o,p:q.p,prev:q.prev,d:q.ts||now,live:1,h:o.h||[]};
+  if(q.ser&&q.ser.length){S.ser[t]=q.ser;S.serTs[t]=now}
+ }catch(e){fail.push(t)}}};
+ await Promise.all([w(),w(),w(),w()]);
+ S.net=!L.length||fail.length<L.length;if(S.net)S.lu=Date.now();S.fail=fail;vez=1;busy=0;save();
+ if(!E('ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.classList.contains('pi')))render()}
+const stt=()=>{const h=S.lu?new Date(S.lu).toLocaleTimeString('es-AR'):'',bt=' <button onclick="actualizar(true)">Actualizar ahora</button> <button onclick="cotModal()">Configurar</button>';
+ if(!vez)return'Conectando con el mercado…'+bt;
+ if(!S.lu)return'No se pudo conectar con el mercado. Mientras tanto podés cargar los precios a mano; probá otro proxy o Finnhub en Configurar.'+bt;
+ return(S.net?`Cotizaciones en vivo, actualizadas a las ${h}. Se renuevan solas cada 60 segundos.`:`Sin conexión: se muestran los últimos precios guardados (${h}). Podés corregirlos a mano.`)+(S.fail.length&&S.net?` Sin cotización para ${S.fail.join(', ')}: cargá el precio a mano en esos activos.`:'')+bt};
+function cotModal(){abrir(`<h2>Cotizaciones en vivo</h2><div class="fg">
+ <label class="w">Fuente de precios<select id="cp"><option value="Y"${S.cfg.prov==='Y'?' selected':''}>Yahoo Finance, sin clave (acciones de EE.UU. y CEDEARs .BA)<option value="F"${S.cfg.prov==='F'?' selected':''}>Finnhub, con tu API key (EE.UU.; CEDEARs por ratio y CCL)</select></label>
+ <label class="w">API key de Finnhub (finnhub.io, gratis)<input id="ck" value="${esc(S.cfg.key)}" placeholder="Pegá tu clave" autocomplete="off"></label>
+ <label class="w">Proxy CORS para Yahoo Finance<select id="cx"><option value="auto"${S.cfg.px==='auto'?' selected':''}>Automático (allorigins.win y corsproxy.io)<option value="A"${S.cfg.px==='A'?' selected':''}>Solo allorigins.win<option value="C"${S.cfg.px==='C'?' selected':''}>Solo corsproxy.io</select></label>
+ <label class="w" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cc2" ${S.cclFijo?'':'checked'} style="width:auto"> Dólar CCL automático (dolarapi.com)</label></div>
+ <p class="sm">Los proxies son servicios públicos de terceros: ven los tickers que consultás. La clave de Finnhub queda solo en este navegador.</p><p class="sm" id="pb" style="min-height:20px"></p>
+ <div class="ft"><button onclick="cerrar()">Cancelar</button><button onclick="probar()">Probar conexión</button><button class="pri" onclick="guCot()">Guardar</button></div>`)}
+const leeCfg=()=>({prov:E('cp').value,key:E('ck').value.trim(),px:E('cx').value});
+async function probar(){const o=S.cfg;S.cfg=leeCfg();E('pb').textContent='Probando…';
+ try{const q=S.cfg.prov==='F'?await fq('NVDA','CEDEAR'):await yq('NVDA','CEDEAR',false);E('pb').innerHTML='<span class="up">Funciona.</span> NVDA.BA vale '+new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(q.p)+'.'}
+ catch(e){E('pb').innerHTML='<span class="dn">No se pudo obtener el precio ('+esc(e.message)+').</span> Probá otro proxy, otra fuente o revisá tu conexión.'}finally{S.cfg=o}}
+function guCot(){S.cfg=leeCfg();S.cclFijo=!E('cc2').checked;save();cerrar();actualizar(true)}
+setInterval(()=>actualizar(),6e4);addEventListener('online',()=>actualizar(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar()});
+actualizar();render();
+</script>
+</body>
+</html>
