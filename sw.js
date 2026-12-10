@@ -2,7 +2,7 @@
 const C = 'patrimonio-v1'
 self.addEventListener('install', (e) => {
   self.skipWaiting()
-  e.waitUntil(caches.open(C).then((c) => c.addAll(['./', './index.html', './manifest.json', './1796846083423~3.jpg'])).catch(() => {}))
+  e.waitUntil(caches.open(C).then((c) => c.addAll(['./', './index.html', './manifest.json', './icono_512x512.png'])).catch(() => {}))
 })
 self.addEventListener('activate', (e) =>
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
