@@ -2,9 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.workers.dev https://api.allorigins.win https://corsproxy.io https://finnhub.io https://dolarapi.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<script>if(self!==top)document.documentElement.innerHTML=''</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icono_512x512.png">
+<link rel="apple-touch-icon" href="./icon.jpg">
 <meta name="theme-color" content="#0B0E14">
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 <title>Patrimonio · Portafolio de inversiones</title>
@@ -66,9 +70,18 @@ textarea{width:100%;height:200px;font:12px ui-monospace,Menlo,monospace;backgrou
 .err{color:var(--dn);font-size:12px;min-height:18px;margin-top:8px}
 .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .leg{display:grid;gap:7px;margin-top:14px}.leg div{display:flex;align-items:center;gap:8px}.leg i{width:10px;height:10px;border-radius:2px}.leg span{margin-left:auto}
+.lock{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+body.locked .lock{display:flex}
+body.locked header,body.locked main,body.locked #ov{display:none!important}
+.lc{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:26px;width:100%;max-width:400px}
+.lc input[type=password],.lc input[type=text]{width:100%}
+.lc .ft{margin-top:12px}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:600px){header{position:static;gap:6px;padding:10px 12px}header button,header select,header .pi{padding:4px 9px;font-size:13px}.logo{font-size:15px}}
+body.priv #hero .big,body.priv #hero .card>div:not(.sm):not(.hd),body.priv #pane td:not(:first-child),body.priv #pane .mini,body.priv #pane .li,body.priv #pane svg{filter:blur(7px);user-select:none}
 </style>
 </head>
-<body>
+<body class="locked">
 <header>
  <div class="logo">Patrimonio</div>
  <select id="ps" onchange="pick(this.value)" aria-label="Portafolio"></select>
@@ -80,8 +93,12 @@ textarea{width:100%;height:200px;font:12px ui-monospace,Menlo,monospace;backgrou
  <button onclick="cotModal()">Cotizaciones</button>
  <button id="th" onclick="tema()"></button>
  <button onclick="resp()">Respaldo</button>
+ <button id="bp" onclick="priv()"></button>
+ <button onclick="segM()">Seguridad</button>
+ <button onclick="bloquear()">Bloquear</button>
 </header>
 <main>
+ <div id="bn"></div>
  <div id="emp" class="empty" style="display:none">
   <h1>Armá tu portafolio</h1>
   <p>Cargá tus compras de a una. La app calcula sola el precio promedio, la cantidad, el valor y la ganancia de cada activo.</p>
@@ -93,6 +110,7 @@ textarea{width:100%;height:200px;font:12px ui-monospace,Menlo,monospace;backgrou
 </main>
 <datalist id="tk"></datalist>
 <div id="ov" onclick="if(event.target===this)cerrar()"><div class="md" id="md"></div></div>
+<div id="lk" class="lock"><div class="lc" id="lc"></div></div>
 <script>
 const E=id=>document.getElementById(id),KEY='portafolio-v2';
 const MES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -100,6 +118,7 @@ const TY={C:'CEDEAR',A:'Acción',E:'ETF'},COL=['#C8A45C','#5B8DB8','#7FA99B','#9
 const PD={D:1,S:7,M:30,A:365},PL={D:'Día',S:'Semana',M:'Mes',A:'Año'};
 const TK={};
 'A3|A3 Mercados (Matba Rofex)|A|-;AABA|Altaba|C|3:1;AAL|American Airlines|C|2:1;AAP|Advance Auto Parts|C|14:1;AAPL|Apple|C|20:1;ABBV|AbbVie|C|10:1;ABEV|Ambev|C|1:3;ABEV3|Ambev (B3)|C|1:1;ABNB|Airbnb|C|15:1;ABT|Abbott Labs|C|4:1;ACN|Accenture|C|75:1;ACWI|iShares MSCI ACWI ETF|E|26:1;ADBE|Adobe|C|44:1;ADGO|Adecoagro|C|1:1;ADI|Analog Devices|C|15:1;ADP|Automatic Data Processing|C|6:1;ADS|Adidas|C|22:1;AEG|Aegon|C|1:1;AEM|Agnico Eagle Mines|C|6:1;AGRO|Agrometal|A|-;AI|C3.ai|C|5:1;AIG|American International Group|C|5:1;AKO.B|Embotelladora Andina|C|1:1;ALAB|Astera Labs|C|44:1;ALUA|Aluar|A|-;AMAT|Applied Materials|C|5:1;AMD|AMD|C|10:1;AMGN|Amgen|C|30:1;AMX|América Móvil|C|1:1;AMZN|Amazon|C|144:1;ANET|Arista Networks|C|29:1;ANF|Abercrombie & Fitch|C|1:1;AOCA|Aluminum Corp of China|C|1:1;ARCO|Arcos Dorados|C|1:2;ARKK|ARK Innovation ETF|E|10:1;ARM|Arm Holdings|C|27:1;ASML|ASML|C|146:1;ASR|Grupo Aeroportuario del Sureste|C|20:1;ASTS|AST SpaceMobile|C|15:1;ATAD|Tatneft|C|4:1;AUSO|Autopistas del Sol|A|-;AUY|Yamana Gold|C|1:1;AVGO|Broadcom|C|39:1;AVY|Avery Dennison|C|18:1;AXP|American Express|C|15:1;AZN|AstraZeneca|C|4:1;B|Barrick Gold|C|2:1;BA|Boeing|C|24:1;BABA|Alibaba|C|9:1;BAC|Bank of America|C|41:1;BAK|Braskem|C|2:1;BAS|BASF|C|2:1;BAYN|Bayer|C|3:1;BB|BlackBerry|C|3:1;BBAR|BBVA Argentina|A|-;BBAS3|Banco do Brasil|C|2:1;BBAX|JPMorgan BetaBuilders Asia Pacífico ex Japón|E|13:1;BBCA|JPMorgan BetaBuilders Canada|E|20:1;BBD|Banco Bradesco|C|1:1;BBDC3|Banco Bradesco (B3)|C|1:1;BBV|BBVA|C|1:1;BCS|Barclays|C|1:1;BHIP|Banco Hipotecario|A|-;BHP|BHP Group|C|2:1;BIB|Biogen|C|13:1;BIDU|Baidu|C|11:1;BIOX|Bioceres|C|1:1;BK|BNY Mellon|C|2:1;BKNG|Booking|C|700:1;BKR|Baker Hughes|C|7:1;BMA|Banco Macro|A|-;BMNR|Bitmine Immersion|C|8:1;BMY|Bristol-Myers Squibb|C|3:1;BNG|Bunge|C|5:1;BOLT|Boldt|A|-;BP|BP|C|5:1;BPA11|Banco BTG Pactual|C|1:1;BPAT|Banco Patagonia|A|-;BRFS|BRF|C|1:3;BRKB|Berkshire Hathaway|C|22:1;BSBR|Banco Santander Brasil|C|1:1;BSN|Danone|C|20:1;BX|Blackstone|C|30:1;BYMA|Bolsas y Mercados Argentinos|A|-;C|Citigroup|C|3:1;CAAP|Corporación América Airports|C|1:4;CADO|Carlos Casado|A|-;CAH|Cardinal Health|C|3:1;CAJ|Canon|C|2:1;CAPX|Capex|A|-;CAR|Avis Budget|C|26:1;CARC|Carboclor|A|-;CAT|Caterpillar|C|20:1;CBRD|Companhia Brasileira de Distribuição|C|1:1;CCJ|Cameco|C|23:1;CCL|Carnival|C|3:1;CDE|Coeur Mining|C|1:1;CECO2|Endesa Costanera|A|-;CEG|Constellation Energy|C|45:1;CELU|Celulosa Argentina|A|-;CEPU|Central Puerto|A|-;CGPA2|Camuzzi Gas Pampeana|A|-;CIBR|First Trust NASDAQ Cybersecurity ETF|E|10:1;CL|Colgate-Palmolive|C|3:1;CLS|Celestica|C|20:1;COIN|Coinbase|C|27:1;COME|Sociedad Comercial del Plata|A|-;COP|ConocoPhillips|C|25:1;COPX|Global X Copper Miners ETF|E|14:1;CORN|Teucrium Corn Fund|E|4:1;COST|Costco|C|48:1;CQQQ|Invesco China Technology ETF|E|10:1;CRES|Cresud|A|-;CRM|Salesforce|C|18:1;CRWD|CrowdStrike|C|79:1;CRWV|CoreWeave|C|27:1;CS|Credit Suisse|C|1:1;CSCO|Cisco|C|5:1;CSNA3|Companhia Siderúrgica Nacional (B3)|C|1:1;CTIO|Consultatio|A|-;CVH|Cablevisión Holding|A|-;CVS|CVS Health|C|15:1;CVX|Chevron|C|16:1;CX|Cemex|C|1:1;DAL|Delta Air Lines|C|8:1;DD|DuPont|C|5:1;DE|Deere|C|40:1;DECK|Deckers Outdoor|C|25:1;DELL|Dell Technologies|C|74:1;DEO|Diageo|C|6:1;DGCU2|Distribuidora de Gas Cuyana|A|-;DHR|Danaher|C|54:1;DIA|SPDR Dow Jones Industrial ETF|E|20:1;DISN|Walt Disney|C|12:1;DOCU|DocuSign|C|22:1;DOW|Dow|C|6:1;DTEA|Deutsche Telekom|C|3:1;E|Eni|C|4:1;EA|Electronic Arts|C|14:1;EBAY|eBay|C|2:1;EBR|Eletrobras|C|1:4;ECL|Ecolab|C|56:1;ECOG|Ecogas Inversiones|A|-;EDN|Edenor|A|-;EEM|iShares MSCI Emerging Markets ETF|E|5:1;EFA|iShares MSCI EAFE ETF|E|18:1;EFX|Equifax|C|16:1;ELP|Copel|C|1:13;EOAN|E.ON|C|6:1;EQNR|Equinor|C|6:1;ERIC|Ericsson|C|2:1;ERJ|Embraer|C|1:1;ESGU|iShares ESG Aware MSCI USA ETF|E|30:1;ETHA|iShares Ethereum Trust|E|5:1;ETSY|Etsy|C|16:1;EWJ|iShares MSCI Japan ETF|E|14:1;EWY|iShares MSCI South Korea ETF|E|50:1;EWZ|iShares MSCI Brazil ETF|E|2:1;F|Ford|C|1:1;FCX|Freeport-McMoRan|C|3:1;FDX|FedEx|C|10:1;FERR|Ferrum|A|-;FIPL|Fiplasto|A|-;FISV|Fiserv|C|11:1;FMCC|Freddie Mac|C|1:1;FMX|Fomento Económico Mexicano (FEMSA)|C|6:1;FNMA|Fannie Mae|C|1:1;FSLR|First Solar|C|18:1;FXI|iShares China Large-Cap ETF|E|5:1;GAMI|B-Gaming|A|-;GARO|Garovaglio y Zorraquín|A|-;GBAN|Gas Natural BAN|A|-;GCDI|GCDI|A|-;GCLA|Grupo Clarín|A|-;GDX|VanEck Gold Miners ETF|E|10:1;GE|General Electric|C|8:1;GEV|GE Vernova|C|180:1;GFI|Gold Fields|C|1:1;GGAL|Grupo Financiero Galicia|A|-;GGB|Gerdau|C|1:4;GILD|Gilead Sciences|C|4:1;GLD|SPDR Gold Trust|E|50:1;GLNG|Golar LNG|C|10:1;GLOB|Globant|C|18:1;GLW|Corning|C|41:1;GM|General Motors|C|6:1;GOOGL|Alphabet|C|58:1;GPRK|GeoPark|C|1:1;GRIM|Grimoldi|A|-;GRMN|Garmin|C|3:1;GS|Goldman Sachs|C|13:1;GSG|iShares S&P GSCI Commodity-Indexed Trust|E|6:1;GSK|GSK|C|4:1;GT|Goodyear|C|2:1;HAL|Halliburton|C|2:1;HAPV3|Hapvida|C|1:1;HARG|Holcim Argentina|A|-;HAVA|Havanna Holding|A|-;HD|Home Depot|C|32:1;HDB|HDFC Bank|C|2:1;HHPD|Hon Hai Precision (Foxconn)|C|2:1;HIMS|Hims & Hers Health|C|4:1;HL|Hecla Mining|C|1:1;HMC|Honda|C|1:1;HMY|Harmony Gold|C|1:1;HNPIY|Huaneng Power|C|1:1;HOG|Harley-Davidson|C|3:1;HON|Honeywell|C|8:1;HOOD|Robinhood|C|29:1;HPQ|HP|C|1:1;HSBC|HSBC|C|2:1;HSY|Hershey|C|21:1;HUT|Hut 8|C|5:1;HWM|Howmet Aerospace|C|1:1;IBB|iShares Nasdaq Biotechnology ETF|E|27:1;IBIT|iShares Bitcoin Trust|E|10:1;IBKR|Interactive Brokers|C|17:1;IBM|IBM|C|15:1;IBN|ICICI Bank|C|1:1;ICLN|iShares Global Clean Energy ETF|E|5:1;IEB|Dycasa|A|-;IEMG|iShares Core MSCI Emerging Markets ETF|E|12:1;IEUR|iShares Core MSCI Europe ETF|E|11:1;IFF|International Flavors & Fragrances|C|12:1;IGPT|Invesco AI and Next Gen Software ETF|E|10:1;IJH|iShares Core S&P Mid-Cap ETF|E|12:1;ILF|iShares Latin America 40 ETF|E|6:1;INAG|Insumos Agroquímicos|A|-;INDA|iShares MSCI India ETF|E|10:1;INFY|Infosys|C|1:1;ING|ING Groep|C|3:1;INTC|Intel|C|5:1;INTR|Compañía Introductora de Buenos Aires|A|-;INVJ|Inversora Juramento|A|-;IP|International Paper|C|4:1;IREN|IREN|C|12:1;IRSA|IRSA|A|-;ISRG|Intuitive Surgical|C|90:1;ITA|iShares U.S. Aerospace & Defense ETF|E|50:1;ITUB|Itaú Unibanco|C|1:1;ITUB3|Itaú Unibanco (B3)|C|1:1;IVE|iShares S&P 500 Value ETF|E|40:1;IVV|iShares Core S&P 500 ETF|E|692:1;IVW|iShares S&P 500 Growth ETF|E|20:1;IWM|iShares Russell 2000 ETF|E|10:1;JCI|Johnson Controls|C|2:1;JD|JD.com|C|4:1;JMIA|Jumia|C|1:1;JNJ|Johnson & Johnson|C|15:1;JOYY|JOYY|C|5:1;JPM|JPMorgan Chase|C|15:1;KB|KB Financial Group|C|2:1;KEEL|Bitfarms|C|1:5;KEP|Korea Electric Power|C|1:1;KGC|Kinross Gold|C|1:1;KLAC|KLA|C|34:1;KMB|Kimberly-Clark|C|6:1;KO|Coca-Cola|C|5:1;KOFM|Coca-Cola FEMSA|C|2:1;LAC|Lithium Americas|C|1:1;LAR|Lithium Argentina|C|1:1;LEDE|Ledesma|A|-;LFC|China Life Insurance|C|2:1;LIN|Linde|C|102:1;LKOD|Lukoil|C|4:1;LLY|Eli Lilly|C|56:1;LMT|Lockheed Martin|C|20:1;LND|Brasilagro|C|1:1;LOMA|Loma Negra|A|-;LONG|Longvie|A|-;LRCX|Lam Research|C|56:1;LREN3|Lojas Renner|C|1:1;LVS|Las Vegas Sands|C|2:1;LYO|Lloyds Banking Group|C|2:1;MA|Mastercard|C|33:1;MBG|Mercedes-Benz|C|4:1;MBT|Mobile TeleSystems|C|2:1;MCD|McDonald’s|C|24:1;MDLZ|Mondelez|C|15:1;MDT|Medtronic|C|4:1;MELI|MercadoLibre|C|120:1;META|Meta Platforms|C|24:1;METR|Metrogas|A|-;MFG|Mizuho Financial|C|1:1;MGLU3|Magazine Luiza|C|1:1;MIRG|Mirgor|A|-;MMC|Marsh & McLennan|C|16:1;MMM|3M|C|10:1;MO|Altria|C|4:1;MOLA|Molinos Agro|A|-;MOLI|Molinos Río de la Plata|A|-;MORI|Morixe Hermanos|A|-;MOS|Mosaic|C|5:1;MP|MP Materials|C|10:1;MRK|Merck|C|5:1;MRNA|Moderna|C|19:1;MRVL|Marvell Technology|C|14:1;MS|Morgan Stanley|C|41:1;MSFT|Microsoft|C|30:1;MSI|Motorola Solutions|C|20:1;MSTR|Strategy (MicroStrategy)|C|20:1;MU|Micron|C|5:1;MUFG|Mitsubishi UFJ|C|1:1;MUX|McEwen Mining|C|2:1;NATU3|Natura Cosméticos|C|1:1;NBIS|Nebius|C|27:1;NECI|NEC|C|1:3;NEE|NextEra Energy|C|19:1;NEM|Newmont|C|3:1;NFLX|Netflix|C|48:1;NG|NovaGold|C|1:4;NGG|National Grid|C|2:1;NIO|NIO|C|4:1;NKE|Nike|C|12:1;NLM|Novolipetsk Steel|C|2:1;NMR|Nomura|C|1:1;NOKA|Nokia|C|1:1;NOW|ServiceNow|C|172:1;NSAN|Nissan|C|1:1;NTES|NetEase|C|14:1;NTRA|Natera|C|51:1;NU|Nu Holdings|C|2:1;NUE|Nucor|C|16:1;NVDA|NVIDIA|C|24:1;NVO|Novo Nordisk|C|7:1;NVS|Novartis|C|4:1;NXE|NexGen Energy|C|1:1;O|Realty Income|C|13:1;OEST|Grupo Concesionario del Oeste|A|-;OGZD|Gazprom|C|2:1;OKLO|Oklo|C|28:1;ONDS|Ondas Holdings|C|2:1;ORAN|Orange|C|1:1;ORCL|Oracle|C|3:1;ORLY|O’Reilly Automotive|C|222:1;OXY|Occidental Petroleum|C|5:1;PAAS|Pan American Silver|C|3:1;PAC|Grupo Aeroportuario del Pacífico|C|16:1;PAGS|PagSeguro|C|3:1;PAMP|Pampa Energía|A|-;PANW|Palo Alto Networks|C|50:1;PATA|Importadora y Exportadora de la Patagonia|A|-;PATH|UiPath|C|2:1;PBI|Pitney Bowes|C|1:1;PBR|Petrobras|C|1:1;PCAR|Paccar|C|3:1;PCRF|Panasonic|C|2:1;PDD|PDD Holdings|C|25:1;PEP|PepsiCo|C|18:1;PETR3|Petrobras (B3)|C|1:1;PFE|Pfizer|C|4:1;PG|Procter & Gamble|C|15:1;PHG|Philips|C|5:1;PINS|Pinterest|C|7:1;PKS|POSCO|C|3:1;PLD|Prologis|C|29:1;PLTR|Palantir|C|3:1;PM|Philip Morris International|C|18:1;POLL|Polledo|A|-;PRIO3|PRIO|C|2:1;PSO|Pearson|C|1:1;PSQ|ProShares Short QQQ|E|8:1;PSX|Phillips 66|C|6:1;PTR|PetroChina|C|4:1;PYPL|PayPal|C|8:1;QCOM|Qualcomm|C|11:1;QQQ|Invesco QQQ Trust|E|20:1;RACE|Ferrari|C|83:1;RBLX|Roblox|C|2:1;RCTB4|Telebras|C|17:40;RENT3|Localiza|C|2:1;RGTI|Rigetti Computing|C|2:1;RICH|Laboratorios Richmond|A|-;RIGO|Rigolleau|A|-;RIO|Rio Tinto|C|8:1;RIOT|Riot Platforms|C|3:1;RKLB|Rocket Lab|C|12:1;ROKU|Roku|C|13:1;ROSE|Instituto Rosenbusch|A|-;ROST|Ross Stores|C|41:1;RSP|Invesco S&P 500 Equal Weight ETF|E|30:1;RTX|RTX|C|5:1;SAMI|San Miguel|A|-;SAN|Banco Santander|C|1:4;SAP|SAP|C|6:1;SATL|Satellogic|C|1:1;SBS|Sabesp|C|1:2;SBSP3|Sabesp (B3)|C|1:1;SBUX|Starbucks|C|12:1;SCCO|Southern Copper|C|2:1;SCHW|Charles Schwab|C|13:1;SDA|SunCar Technology|C|2:1;SE|Sea Limited|C|32:1;SEMI|Molinos Juan Semino|A|-;SH|ProShares Short S&P500|E|8:1;SHEL|Shell|C|2:1;SHOP|Shopify|C|107:1;SHPW|Shapeways|C|1:2;SHW|Sherwin-Williams|C|69:1;SI|Silvergate Bancorp|C|10:1;SID|Companhia Siderúrgica Nacional|C|1:8;SIEGY|Siemens|C|3:1;SKHY|SK Hynix|C|25:1;SLB|Schlumberger|C|3:1;SLV|iShares Silver Trust|E|6:1;SMH|VanEck Semiconductor ETF|E|50:1;SMSN|Samsung Electronics|C|14:1;SNA|Snap-on|C|6:1;SNAP|Snap|C|1:1;SNDK|Sandisk|C|170:1;SNOW|Snowflake|C|30:1;SNP|Sinopec|C|3:1;SONY|Sony|C|8:1;SOYB|Teucrium Soybean Fund|E|5:1;SPCE|Virgin Galactic|C|1:2;SPGI|S&P Global|C|45:1;SPHQ|Invesco S&P 500 Quality ETF|E|14:1;SPOT|Spotify|C|28:1;SPXL|Direxion Daily S&P 500 Bull 3X|E|25:1;SPY|SPDR S&P 500 ETF|E|60:1;STLA|Stellantis|C|5:1;STNE|StoneCo|C|3:1;SUPV|Grupo Supervielle|A|-;SUZ|Suzano (ADR)|C|1:1;SUZB3|Suzano|C|1:1;SWKS|Skyworks|C|21:1;SYY|Sysco|C|8:1;T|AT&T|C|3:1;TCOM|Trip.com|C|2:1;TEAM|Atlassian|C|47:1;TECO2|Telecom Argentina|A|-;TEFO|Telefónica|C|8:1;TEM|Tempus AI|C|12:1;TEN|Tenaris|C|1:1;TGNO4|Transportadora de Gas del Norte|A|-;TGSU2|Transportadora de Gas del Sur (TGS)|A|-;TGT|Target|C|24:1;TILAY|Telecom Italia|C|1:1;TIMB|TIM (ADR)|C|1:1;TIMS3|TIM|C|1:1;TJX|TJX Companies|C|22:1;TLN|Talen Energy|C|63:1;TM|Toyota|C|15:1;TMO|Thermo Fisher|C|22:1;TMUS|T-Mobile|C|33:1;TQQQ|ProShares UltraPro QQQ|E|25:1;TRAN|Transener|A|-;TRIP|Tripadvisor|C|2:1;TRVV|Travelers|C|6:1;TSLA|Tesla|C|15:1;TSM|TSMC|C|9:1;TTE|TotalEnergies|C|3:1;TTM|Tata Motors|C|1:1;TV|Grupo Televisa|C|3:1;TWLO|Twilio|C|36:1;TWTR|Twitter|C|2:1;TXAR|Ternium Argentina|A|-;TXN|Texas Instruments|C|5:1;TXR|Ternium|C|4:1;UAL|United Airlines|C|5:1;UBER|Uber|C|2:1;UGP|Ultrapar|C|1:1;UL|Unilever|C|3:1;UNH|UnitedHealth|C|33:1;UNP|Union Pacific|C|20:1;UPST|Upstart|C|5:1;URA|Global X Uranium ETF|E|5:1;URBN|Urban Outfitters|C|2:1;USB|U.S. Bancorp|C|5:1;USO|United States Oil Fund|E|15:1;V|Visa|C|18:1;VALE|Vale|C|2:1;VALE3|Vale (B3)|C|1:1;VALO|Banco de Valores|A|-;VEA|Vanguard FTSE Developed Markets ETF|E|10:1;VIG|Vanguard Dividend Appreciation ETF|E|39:1;VIST|Vista Energy|C|3:1;VIV|Telefônica Brasil (ADR)|C|1:1;VIVT3|Telefônica Brasil|C|1:1;VOD|Vodafone|C|1:1;VRSN|Verisign|C|6:1;VRTX|Vertex Pharmaceuticals|C|101:1;VST|Vistra|C|26:1;VXX|iPath S&P 500 VIX|E|5:1;VZ|Verizon|C|4:1;WBA|Walgreens Boots Alliance|C|3:1;WBO|Weibo|C|6:1;WDC|Western Digital|C|92:1;WEGE3|WEG|C|1:1;WELL|Welltower|C|48:1;WFC|Wells Fargo|C|5:1;WMT|Walmart|C|18:1;XLB|Materials Select Sector SPDR|E|18:1;XLC|Communication Services Select Sector SPDR|E|19:1;XLE|Energy Select Sector SPDR|E|2:1;XLF|Financial Select Sector SPDR|E|2:1;XLI|Industrial Select Sector SPDR|E|28:1;XLK|Technology Select Sector SPDR|E|46:1;XLP|Consumer Staples Select Sector SPDR|E|16:1;XLRE|Real Estate Select Sector SPDR|E|9:1;XLU|Utilities Select Sector SPDR|E|15:1;XLV|Health Care Select Sector SPDR|E|29:1;XLY|Consumer Discretionary Select Sector SPDR|E|43:1;XME|SPDR S&P Metals & Mining ETF|E|30:1;XOM|Exxon Mobil|C|10:1;XP|XP Inc|C|4:1;XPEV|XPeng|C|4:1;XROX|Xerox|C|1:1;XSMO|Invesco S&P SmallCap Momentum ETF|E|15:1;XYZ|Block (Square)|C|20:1;YELP|Yelp|C|2:1;YPFD|YPF|A|-;YZCA|Yanzhou Coal Mining|C|2:1;ZM|Zoom|C|47:1'.split(';').forEach(s=>{const[a,b,c,d]=s.split('|');TK[a]={n:b,ty:TY[c],r:d}});
+const BASE=new Set(Object.keys(TK));
 E('tk').innerHTML=Object.entries(TK).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 const rs=v=>{v=v.trim().toUpperCase().replace(/\.(BA|US)$/,'');if(TK[v])return v;const m=Object.keys(TK).filter(k=>TK[k].n.toUpperCase().includes(v));return v&&m.length===1?m[0]:v};
 E('chips').innerHTML=['AAPL','MELI','GGAL','YPFD','SPY','NVDA'].map(t=>`<button onclick="opModal('${t}')">${t}</button>`).join('');
@@ -109,11 +128,13 @@ let tab='t',yr=new Date().getFullYear(),kk='c',S;
 function mig(){try{const o=JSON.parse(localStorage.getItem('portafolio-v1'));if(!o||!Array.isArray(o.ps))return;
  o.ps.forEach(p=>p.ops=p.ops.filter(z=>z.id>100));o.ps=o.ps.filter(p=>p.ops.length||p.id!=='p1');
  return{ps:o.ps,a:o.a,cur:o.cur,ccl:o.ccl===1180?0:o.ccl||0,th:o.th}}catch(e){}}
-try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-function norm(x){S=Object.assign({ps:[],a:'',cur:'ARS',ccl:0,th:'dark',px:{},gm:'%',per:'M',ser:{},serTs:{},cfg:{prov:'Y',key:'',px:'auto'},lu:0,fail:[],net:true},x);
+function norm(x){S=Object.assign({ps:[],a:'',cur:'ARS',ccl:0,th:'dark',px:{},gm:'%',per:'M',ser:{},serTs:{},cfg:{prov:'Y',key:'',px:'auto',wk:''},lu:0,fail:[],net:true,sec:{lock:5},priv:0,cus:{},err:''},x);
+ S.fail=[];S.cfg=Object.assign({prov:'Y',key:'',px:'auto',wk:''},S.cfg);S.cfg.key=String(S.cfg.key||'');if(!['Y','F'].includes(S.cfg.prov))S.cfg.prov='Y';if(!['auto','W','A','C'].includes(S.cfg.px))S.cfg.px='auto';
+ S.cfg.wk=/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[\w\-./]*)?$/.test(S.cfg.wk||'')?S.cfg.wk.replace(/\/+$/,''):'';S.err='';if(!S.cus||typeof S.cus!=='object')S.cus={};
+ S.sec=Object.assign({lock:5},S.sec);if(![1,5,15,30].includes(S.sec.lock))S.sec.lock=5;
+ if(!['ARS','USD'].includes(S.cur))S.cur='ARS';if(!['dark','light'].includes(S.th))S.th='dark';if(!['%','$'].includes(S.gm))S.gm='%';if(!PD[S.per])S.per='M';
  if(!S.ps.length)S.ps=[{id:'p1',name:'Mi portafolio',ops:[]}];if(!S.ps.find(p=>p.id===S.a))S.a=S.ps[0].id}
-norm(S&&Array.isArray(S.ps)?S:mig());
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* S solo existe en memoria mientras la app está desbloqueada; en el navegador queda cifrada (ver Seguridad) */
 const P=()=>S.ps.find(p=>p.id===S.a)||S.ps[0];
 
 /* ---------- Formato argentino ---------- */
@@ -123,7 +144,7 @@ const nf=(v,d=2)=>new Intl.NumberFormat('es-AR',{maximumFractionDigits:d}).forma
 const pc=v=>(v>0?'+':'')+new Intl.NumberFormat('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v)+'%';
 const cl=v=>v>0.005?'up':v<-0.005?'dn':'';
 const num=s=>{s=String(s).trim();if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const v=parseFloat(s);return isNaN(v)?0:v};
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const hoy=()=>iso(new Date()),fd2=s=>s.split('-').reverse().join('/');
 const fd=t=>new Date(t).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'});
@@ -157,12 +178,13 @@ function perf(o){const{s,cut}=win(o),now=Date.now(),val=mk(o),a=val(s),b=val(now
 
 /* ---------- Pantalla ---------- */
 function render(){
+ if(!S)return;
  if(S.cur==='USD'&&!S.ccl)S.cur='ARS';
  document.documentElement.dataset.theme=S.th;
  E('ps').innerHTML=S.ps.map(p=>`<option value="${p.id}"${p.id===S.a?' selected':''}>${esc(p.name)}</option>`).join('');
  E('bA').className=S.cur==='ARS'?'on':'';E('bU').className=S.cur==='USD'?'on':'';
  E('cclw').style.display=S.cur==='USD'?'':'none';E('ccl').value=S.ccl?nf(S.ccl):'';
- E('th').textContent=S.th==='dark'?'Modo claro':'Modo oscuro';
+ E('th').textContent=S.th==='dark'?'Modo claro':'Modo oscuro';document.body.classList.toggle('priv',!!S.priv);E('bp').textContent=S.priv?'Mostrar montos':'Ocultar montos';
  const o=P().ops,has=o.some(z=>z.k!=='d');
  E('emp').style.display=has?'none':'';E('dash').style.display=has?'grid':'none';
  if(!has)return;
@@ -177,7 +199,7 @@ function render(){
 
 function tenencias(hs,V){
  const rows=hs.map(e=>{const g=e.v-e.x.c,q=S.px[e.t]||{},dv=q.prev?(e.p/q.prev-1)*100:null;
-  return `<tr><td><b>${esc(e.t)}</b><span class="chip">${e.x.ty}</span><small>${esc(e.x.n||'')}</small><td>${nf(e.x.q,4)}<td>${mo(e.x.c/e.x.q)}<td><input class="pi" value="${nf(cv(e.p))}" onchange="setPx('${esc(e.t)}',this.value)" inputmode="decimal" aria-label="Precio actual de ${esc(e.t)}"><small>${q.live?'en vivo':q.h&&q.h.length?'manual':'de tu operación'} (${fd(e.d)})</small><td>${mo(e.v)}<td class="${cl(g)}">${S.gm==='%'?pc(g/e.x.c*100):mo(g)}<td class="${dv==null?'sm':cl(dv)}">${dv==null?'—':pc(dv)}</tr>`}).join('')||'<tr><td colspan="7" class="sm" style="text-align:left">No tenés tenencias activas. Cargá una compra para empezar de nuevo.</tr>';
+  return `<tr><td><b>${esc(e.t)}</b><span class="chip">${e.x.ty}</span><small>${esc(e.x.n||'')}</small><td>${nf(e.x.q,4)}<td>${mo(e.x.c/e.x.q)}<td><input class="pi" value="${nf(cv(e.p))}" data-t="${esc(e.t)}" onchange="setPx(this.dataset.t,this.value)" inputmode="decimal" aria-label="Precio actual de ${esc(e.t)}"><small>${q.live?'en vivo':q.h&&q.h.length?'manual':'de tu operación'} (${fd(e.d)})</small><td>${mo(e.v)}<td class="${cl(g)}">${S.gm==='%'?pc(g/e.x.c*100):mo(g)}<td class="${dv==null?'sm':cl(dv)}">${dv==null?'—':pc(dv)}</tr>`}).join('')||'<tr><td colspan="7" class="sm" style="text-align:left">No tenés tenencias activas. Cargá una compra para empezar de nuevo.</tr>';
  const R0=70,Cc=2*Math.PI*R0;let off=0;
  const seg=hs.map((e,i)=>{const l=e.v/V*Cc,s=`<circle r="${R0}" cx="90" cy="90" fill="none" stroke="${COL[i%8]}" stroke-width="26" stroke-dasharray="${l} ${Cc-l}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"><title>${esc(e.t)}</title></circle>`;off+=l;return s}).join('');
  return `<div class="row2"><div class="card"><div class="hd"><h2>Tus activos</h2><div class="seg"><button class="${S.gm==='%'?'on':''}" onclick="gm('%')">Ganancia en %</button><button class="${S.gm==='$'?'on':''}" onclick="gm('$')">Ganancia en monto</button></div></div>
@@ -222,7 +244,7 @@ function okCc(){const n=num(E('cc').value);if(n<=0)return E('er').textContent='I
 
 function opModal(t=''){kk='c';abrir(`<h2>Nueva operación</h2>
  <div class="seg" style="margin-top:12px"><button id="k_c" class="on" onclick="setK('c')">Compra</button><button id="k_v" onclick="setK('v')">Venta</button><button id="k_d" onclick="setK('d')">Dividendo</button></div>
- <div class="fg"><label class="w">Activo (ticker)<input id="ft" list="tk" value="${t}" placeholder="AAPL, MELI, GGAL…" oninput="auto(this.value)" autocomplete="off"></label>
+ <div class="fg"><label class="w">Activo (ticker)<input id="ft" list="tk" value="${esc(t)}" placeholder="AAPL, MELI, GGAL…" oninput="auto(this.value);ysb(this.value)" autocomplete="off"></label>
  <label id="lq">Cantidad<input id="fq" inputmode="decimal" oninput="tt()"></label>
  <label id="lp">Precio por unidad<input id="fp" inputmode="decimal" oninput="tt()"></label>
  <label class="w">Fecha<input id="fd" type="date" value="${hoy()}"></label></div>
@@ -242,30 +264,192 @@ function guardarOp(){const k=kk,t=rs(E('ft').value)+(E('fy').value==='EE.UU.'?'.
  const z={id:Date.now(),k,t,n:(TK[rs(t)]||{}).n||'',ty:E('fy').value,d,q:k==='d'?0:q,p:k==='d'?0:p,f:k==='d'?0:f,m:k==='d'?p:0,note:E('fn').value.trim()},o=[...P().ops,z];
  if(k==='v'&&calc(o).bad===t)return er(`No podés vender más ${t} de los que tenés a esa fecha.`);
  const ts=+new Date(d+'T12:00'),q0=S.px[t];if(k!=='d'&&(!q0||ts>=q0.d))S.px[t]={p,d:ts,h:q0?q0.h||[]:[]};
+ const k0=rs(t);if(TK[k0]&&!BASE.has(k0)&&z.ty!=='EE.UU.'){TK[k0].ty=z.ty;S.cus[k0]={n:TK[k0].n,ty:z.ty}}
  P().ops=o;save();cerrar();render()}
 
 function nuevoP(){abrir(`<h2>Nuevo portafolio</h2><label style="margin-top:12px">Nombre<input id="pn" placeholder="Mi portafolio"></label><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="crearP()">Crear portafolio</button></div>`)}
 function crearP(){const id='p'+Date.now();S.ps.push({id,name:E('pn').value.trim()||'Portafolio '+(S.ps.length+1),ops:[]});S.a=id;tab='t';save();cerrar();render()}
-function resp(){abrir(`<h2>Respaldo</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button onclick="verJ()">Ver JSON</button><button onclick="verC()">Ver CSV</button><button onclick="impJ()">Importar JSON</button></div>
- <textarea id="ta" spellcheck="false" onfocus="this.select()"></textarea><p class="sm">Copiá el texto para guardar tu respaldo. Para restaurarlo, pegá un JSON y tocá Importar JSON.</p>
- <div class="err" id="er"></div><div class="ft" style="justify-content:space-between"><button onclick="twice(this,borrarP)">Eliminar este portafolio</button><button class="pri" onclick="cerrar()">Cerrar</button></div>`);verJ()}
-const verJ=()=>{E('ta').value=JSON.stringify(S,(k,v)=>k==='ser'||k==='serTs'?undefined:v,1)};
-const verC=()=>{E('ta').value='portafolio,fecha,tipo,ticker,cantidad,precio_ars,comisiones_ars,dividendo_ars\n'+S.ps.flatMap(p=>p.ops.map(z=>['"'+p.name.replace(/"/g,'""')+'"',z.d,{c:'compra',v:'venta',d:'dividendo'}[z.k],z.t,z.q,z.p,z.f,z.m].join(','))).join('\n')};
-function impJ(){try{const x=JSON.parse(E('ta').value);if(!Array.isArray(x.ps))throw 0;norm(x);save();cerrar();render()}catch(e){E('er').textContent='El texto no es un respaldo JSON válido.'}}
+/* ---------- Seguridad: bóveda cifrada (PBKDF2-SHA256 + AES-256-GCM) ----------
+   La contraseña nunca se guarda: solo sirve para derivar la clave que cifra todo.
+   En el navegador queda únicamente texto cifrado; sin la contraseña no se puede leer. */
+const VK='portafolio-v2-vault',FK='portafolio-v2-fallos',ITER=6e5,TE=new TextEncoder(),TD=new TextDecoder(),AAD=TE.encode('patrimonio-v1');
+const b64=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let CK=null,VS=null,locked=true,lastAct=Date.now(),wq=Promise.resolve(),pcb=null,bkp='',ct=0;
+const fin=v=>Number.isFinite(+v)?+v:0,cid=s=>String(s||'').replace(/[^\w-]/g,'').slice(0,40),TKR=/^[A-Z0-9.]{1,14}$/;
+
+async function dk(pw,salt,it){
+ const m=await crypto.subtle.importKey('raw',TE.encode(String(pw).normalize('NFKC')),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:Math.min(Math.max(it|0,1e5),2e7),hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function sealStr(key,str,m){
+ const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:AAD},key,TE.encode(str));
+ return JSON.stringify({v:1,salt:m.salt,it:m.it,iv:b64(iv),ct:b64(ct)})}
+async function unseal(key,txt){
+ const j=JSON.parse(txt);
+ return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(j.iv),additionalData:AAD},key,ub(j.ct))))}
+
+/* Guarda siempre cifrado y en orden (cada guardado usa un IV nuevo) */
+const save=()=>{if(!CK||!S)return;const k=CK,m=VS,s=JSON.stringify(S);
+ wq=wq.then(async()=>{try{localStorage.setItem(VK,await sealStr(k,s,m))}catch(e){}})};
+
+/* Limpia y valida cualquier dato que entra (respaldos, datos viejos): solo pasan los campos esperados */
+function limpia(x){
+ if(!x||typeof x!=='object'||!Array.isArray(x.ps))return null;
+ const ps=x.ps.slice(0,50).map((p,i)=>({id:cid(p&&p.id)||'p'+i,name:String(p&&p.name||'Portafolio').slice(0,60),
+  ops:(Array.isArray(p&&p.ops)?p.ops:[]).slice(0,20000).filter(z=>z&&typeof z==='object').map(z=>({
+   id:fin(z.id)||Math.floor(Date.now()+Math.random()*1e3),k:['c','v','d'].includes(z.k)?z.k:null,
+   t:String(z.t||'').toUpperCase().replace(/[^A-Z0-9.]/g,'').slice(0,14),n:String(z.n||'').slice(0,80),
+   ty:['CEDEAR','Acción','ETF','EE.UU.'].includes(z.ty)?z.ty:'CEDEAR',d:/^\d{4}-\d{2}-\d{2}$/.test(z.d)?z.d:null,
+   q:fin(z.q),p:fin(z.p),f:fin(z.f),m:fin(z.m),note:String(z.note||'').slice(0,200)})).filter(z=>z.k&&z.t&&z.d)}));
+ const px={},ser={},pairs=a=>(Array.isArray(a)?a:[]).filter(Array.isArray).map(a=>[fin(a[0]),fin(a[1])]);
+ if(x.px&&typeof x.px==='object')for(const t in x.px){const q=x.px[t];if(!TKR.test(t)||!q||typeof q!=='object')continue;
+  px[t]={p:fin(q.p),d:fin(q.d),live:q.live?1:0,h:pairs(q.h).slice(-300)};if(q.prev!=null)px[t].prev=fin(q.prev)}
+ if(x.ser&&typeof x.ser==='object')for(const t in x.ser)if(TKR.test(t))ser[t]=pairs(x.ser[t]).slice(-400);
+ const cus={};if(x.cus&&typeof x.cus==='object')for(const t in x.cus){const c=x.cus[t];if(TKR.test(t)&&c&&typeof c==='object')cus[t]={n:String(c.n||'').slice(0,80),ty:['CEDEAR','Acción','ETF'].includes(c.ty)?c.ty:'CEDEAR'}}
+ return{ps,a:cid(x.a),cur:x.cur,ccl:fin(x.ccl),th:x.th,px,gm:x.gm,per:x.per,ser,serTs:{},cclFijo:!!x.cclFijo,lu:fin(x.lu),
+  cus,cfg:x.cfg&&typeof x.cfg==='object'?x.cfg:{},sec:x.sec&&typeof x.sec==='object'?x.sec:{},priv:x.priv?1:0}}
+
+/* ---------- Intentos fallidos: espera creciente (frena la prueba de contraseñas a mano) ---------- */
+const fl=()=>{try{return JSON.parse(localStorage.getItem(FK))||{n:0,u:0}}catch(e){return{n:0,u:0}}};
+const espera=()=>Math.max(0,Math.ceil((fl().u-Date.now())/1000));
+function fallo(){const f=fl();f.n++;f.u=Date.now()+(f.n<3?0:Math.min(900,5*2**(f.n-3)))*1000;try{localStorage.setItem(FK,JSON.stringify(f))}catch(e){}return espera()}
+const okf=()=>{try{localStorage.removeItem(FK)}catch(e){}};
+
+/* ---------- Fortaleza de la contraseña ---------- */
+function pwEval(p){const u=new Set(p).size;let pool=0;
+ if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/\d/.test(p))pool+=10;if(/[^A-Za-z0-9]/.test(p))pool+=32;
+ const bad=/^(password|contrase|123456|qwerty|argentina|portafolio|patrimonio|inversion)/i.test(p),
+  bits=bad?Math.min(20,Math.log2(pool||1)*p.length):Math.log2(pool||1)*Math.min(p.length,u*2);
+ return{bits,ok:p.length>=10&&u>=6&&bits>=50&&!bad}}
+function pwm(){const p=E('spw').value,b=pwEval(p).bits,c=b<35?'var(--dn)':b<50?'var(--ac)':'var(--up)';
+ E('mb').style.width=p?Math.min(100,b/80*100)+'%':'0';E('mb').style.background=c;
+ E('mt').textContent=p?(b<35?'Débil':b<50?'Regular':b<70?'Buena':'Muy buena')+(pwEval(p).ok?'':'. Todavía no alcanza: mínimo 10 caracteres variados.'):'Tip: una frase de 4 palabras al azar es larga y fácil de recordar.'}
+function pwf(id,ph,ac){return `<div style="display:flex;gap:6px;margin-top:10px"><input type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}" style="flex:1;min-width:0"><button type="button" onclick="mostrar('${id}',this)">Mostrar</button></div>`}
+function mostrar(id,b){const i=E(id);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Mostrar':'Ocultar'}
+
+/* ---------- Pantalla de acceso ---------- */
+const lockUI=h=>{E('lc').innerHTML=h},LT='<h1 style="font-size:24px;margin:0 0 6px;color:var(--ac)">Patrimonio</h1>';
+function boot(){
+ if(!(window.crypto&&crypto.subtle))return lockUI(LT+'<p class="sm" style="font-size:13px">Este navegador no permite cifrar datos en esta dirección. Abrí la app desde una dirección https:// para poder usarla de forma segura.</p>');
+ localStorage.getItem(VK)?loginUI():setupUI()}
+function loginUI(msg){locked=true;document.body.classList.add('locked');
+ lockUI(`${LT}<p class="sm" style="font-size:13px">Tus datos están cifrados en este dispositivo. Ingresá tu contraseña para abrirlos.</p>${msg?`<p class="sm" style="color:var(--ac)">${msg}</p>`:''}
+ <form onsubmit="entrar(event)">${pwf('lpw','Contraseña','current-password')}<div class="err" id="le"></div><button class="pri" id="lb" style="width:100%;margin-top:6px">Desbloquear</button></form>
+ <p class="sm" style="margin:16px 0 0"><button type="button" onclick="olvide()" style="border:0;background:none;padding:0;color:var(--mu);text-decoration:underline">Olvidé mi contraseña</button></p>`);
+ cuenta();setTimeout(()=>E('lpw')&&E('lpw').focus(),50)}
+function cuenta(){clearInterval(ct);const f=()=>{const w=espera(),b=E('lb');if(!b)return clearInterval(ct);
+  if(w>0){b.disabled=true;b.textContent='Esperá '+w+' s'}else{b.disabled=false;b.textContent='Desbloquear';clearInterval(ct)}};
+ f();ct=setInterval(f,500)}
+async function entrar(e){e.preventDefault();const b=E('lb'),er=E('le'),pw=E('lpw').value;
+ if(espera())return;if(!pw){er.textContent='Ingresá tu contraseña.';return}
+ b.disabled=true;b.textContent='Verificando…';er.textContent='';
+ const txt=localStorage.getItem(VK);let j,x,key;
+ try{j=JSON.parse(txt)}catch(_){er.textContent='Los datos guardados están dañados. Si tenés un respaldo cifrado, tocá «Olvidé mi contraseña» y restauralo después.';b.disabled=false;b.textContent='Desbloquear';return}
+ try{key=await dk(pw,ub(j.salt),j.it);x=await unseal(key,txt)}
+ catch(_){const w=fallo();er.textContent='Contraseña incorrecta.'+(w?' Esperá '+w+' s para reintentar.':'');b.disabled=false;b.textContent='Desbloquear';E('lpw').select();cuenta();return}
+ const n=fl().n;okf();CK=key;VS={salt:j.salt,it:j.it};norm(limpia(x));desbloquear(n)}
+function desbloquear(n){locked=false;lastAct=Date.now();document.body.classList.remove('locked');lockUI('');
+ E('bn').innerHTML=n?`<div class="card" style="border-color:var(--dn);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>Hubo ${n} intento${n>1?'s':''} fallido${n>1?'s':''} de ingreso desde la última vez que entraste.</span><button onclick="E('bn').innerHTML=''">Entendido</button></div>`:'';
+ aplicaCus();render();actualizar()}
+function bloquear(msg){if(locked)return;locked=true;CK=null;VS=null;S=null;pcb=null;bkp='';
+ ['hero','tabs','pane','md','ps','bn'].forEach(i=>E(i).innerHTML='');E('ov').classList.remove('on');E('ccl').value='';
+ loginUI(msg)}
+function setupUI(){locked=true;document.body.classList.add('locked');
+ const old=!!(localStorage.getItem(KEY)||localStorage.getItem('portafolio-v1'));
+ lockUI(`${LT}<h2 style="margin:10px 0 6px">Protegé tu portafolio</h2><p class="sm" style="font-size:13px">Creá una contraseña para cifrar todos tus datos en este dispositivo.${old?' Encontramos datos guardados sin proteger: se van a cifrar con esta contraseña.':''}</p>
+ <form onsubmit="crear(event)">${pwf('spw','Contraseña (mínimo 10 caracteres)','new-password')}${pwf('spw2','Repetí la contraseña','new-password')}
+ <div style="height:4px;background:var(--bd);border-radius:2px;margin-top:10px"><i id="mb" style="display:block;height:100%;width:0;border-radius:2px;transition:.2s"></i></div><div class="sm" id="mt" style="margin-top:4px"></div>
+ <label class="sm" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="sck" style="width:auto;margin-top:2px">Entiendo que la contraseña no se puede recuperar: si la pierdo, pierdo los datos. Por eso conviene guardar un respaldo cifrado.</label>
+ <div class="err" id="le"></div><button class="pri" id="lb" style="width:100%;margin-top:6px">Crear contraseña y entrar</button></form>`);
+ E('spw').addEventListener('input',pwm);pwm();setTimeout(()=>E('spw')&&E('spw').focus(),50)}
+async function crear(e){e.preventDefault();const p=E('spw').value,er=E('le'),b=E('lb');
+ if(p!==E('spw2').value)return er.textContent='Las contraseñas no coinciden.';
+ if(!pwEval(p).ok)return er.textContent='La contraseña es muy débil: usá al menos 10 caracteres variados, sin repetirlos ni usar palabras típicas.';
+ if(!E('sck').checked)return er.textContent='Marcá la casilla para confirmar que entendés que no se puede recuperar.';
+ b.disabled=true;b.textContent='Cifrando…';er.textContent='';
+ try{const salt=crypto.getRandomValues(new Uint8Array(16)),meta={salt:b64(salt),it:ITER},key=await dk(p,salt,ITER);
+  let x=null;try{x=limpia(JSON.parse(localStorage.getItem(KEY)))}catch(_){}x=x||limpia(mig());
+  norm(x);const txt=await sealStr(key,JSON.stringify(S),meta);await unseal(key,txt);
+  localStorage.setItem(VK,txt);CK=key;VS=meta;
+  localStorage.removeItem(KEY);localStorage.removeItem('portafolio-v1');okf();desbloquear(0)}
+ catch(_){S=null;CK=null;b.disabled=false;b.textContent='Crear contraseña y entrar';er.textContent='No se pudo cifrar en este navegador. Probá abrir la app desde una dirección https://.'}}
+function olvide(){lockUI(`${LT}<h2 style="margin:10px 0 6px">Borrar y empezar de nuevo</h2><p class="sm" style="font-size:13px">No hay forma de recuperar la contraseña: los datos están cifrados con ella. Si no la recordás, lo único posible es borrar todo y empezar de cero. Un respaldo cifrado podés restaurarlo después, pero vas a necesitar la contraseña con la que se hizo.</p>
+ <form onsubmit="borrarYa(event)"><input id="bw" placeholder="Escribí BORRAR para confirmar" autocomplete="off" style="width:100%;margin-top:8px"><div class="err" id="le"></div><div class="ft"><button type="button" onclick="loginUI()">Volver</button><button class="pri">Borrar todo</button></div></form>`)}
+function borrarYa(e){e.preventDefault();if(E('bw').value.trim().toUpperCase()!=='BORRAR')return E('le').textContent='Escribí BORRAR para confirmar.';wipe()}
+function wipe(){[VK,FK,KEY,'portafolio-v1'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});CK=null;S=null;location.reload()}
+
+/* ---------- Bloqueo automático por inactividad (también si la app queda en segundo plano) ---------- */
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{if(!locked)lastAct=Date.now()},{passive:true,capture:true}));
+const chk=()=>{if(!locked&&S&&Date.now()-lastAct>S.sec.lock*6e4)bloquear('Se bloqueó por inactividad.')};
+setInterval(chk,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+
+/* ---------- Pedir la contraseña de nuevo para acciones sensibles ---------- */
+async function verif(pw){await wq;try{const t=localStorage.getItem(VK),j=JSON.parse(t);await unseal(await dk(pw,ub(j.salt),j.it),t);return true}catch(e){return false}}
+function pedirPw(msg,cb){pcb=cb;abrir(`<h2>Confirmá tu contraseña</h2><p class="sm">${msg}</p><form onsubmit="okPw(event)">${pwf('rp','Contraseña','current-password')}<div class="err" id="er"></div><div class="ft"><button type="button" onclick="cerrar()">Cancelar</button><button class="pri" id="rb">Continuar</button></div></form>`);setTimeout(()=>E('rp')&&E('rp').focus(),50)}
+async function okPw(e){e.preventDefault();const b=E('rb'),w=espera();if(w)return E('er').textContent='Esperá '+w+' s antes de reintentar.';
+ const pw=E('rp').value;b.disabled=true;b.textContent='Verificando…';const ok=await verif(pw);if(!E('rb')||locked)return;
+ if(ok){okf();const f=pcb;pcb=null;cerrar();f&&f()}
+ else{const x=fallo();E('er').textContent='Contraseña incorrecta.'+(x?' Esperá '+x+' s para reintentar.':'');b.disabled=false;b.textContent='Continuar'}}
+
+/* ---------- Seguridad: ajustes ---------- */
+function segM(){abrir(`<h2>Seguridad</h2><div class="fg"><label class="w">Bloqueo automático<select id="sl" onchange="S.sec.lock=+this.value;save()">${[1,5,15,30].map(m=>`<option value="${m}"${S.sec.lock===m?' selected':''}>${m} ${m===1?'minuto':'minutos'} sin actividad`).join('')}</select></label></div>
+ <p class="sm">Al bloquearse, los datos desaparecen de la pantalla y de la memoria de la app. Para volver a entrar hace falta la contraseña.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><button onclick="pwModal()">Cambiar contraseña</button><button onclick="pedirPw('Vas a borrar todos tus datos de este dispositivo. Confirmá tu contraseña para seguir.',borrarTodo)">Borrar todos los datos</button></div>
+ <p class="sm">Cifrado AES-256-GCM con clave derivada de tu contraseña (PBKDF2, 600.000 vueltas). Todo queda en este dispositivo.</p><div class="ft"><button class="pri" onclick="cerrar()">Listo</button></div>`)}
+function borrarTodo(){abrir(`<h2>¿Borrar todo?</h2><p class="sm">Se eliminan todos los portafolios y operaciones de este dispositivo. No se puede deshacer. Si querés conservarlos, primero descargá un respaldo cifrado.</p><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="wipe()">Sí, borrar todo</button></div>`)}
+function pwModal(){abrir(`<h2>Cambiar contraseña</h2><form onsubmit="cambiarPw(event)"><p class="sm">Se vuelve a cifrar todo con la contraseña nueva. Los respaldos cifrados que hayas hecho antes siguen necesitando la contraseña vieja.</p>${pwf('pw0','Contraseña actual','current-password')}${pwf('pw1','Contraseña nueva','new-password')}${pwf('pw2','Repetí la nueva','new-password')}<div class="err" id="er"></div><div class="ft"><button type="button" onclick="cerrar()">Cancelar</button><button class="pri" id="rb">Cambiar</button></div></form>`)}
+async function cambiarPw(e){e.preventDefault();const b=E('rb'),a=E('pw0').value,n=E('pw1').value,er=m=>{if(E('er'))E('er').textContent=m},w=espera();
+ if(w)return er('Esperá '+w+' s antes de reintentar.');
+ if(n!==E('pw2').value)return er('Las contraseñas nuevas no coinciden.');
+ if(!pwEval(n).ok)return er('La contraseña nueva es muy débil: mínimo 10 caracteres variados.');
+ if(n===a)return er('La contraseña nueva tiene que ser distinta de la actual.');
+ b.disabled=true;b.textContent='Verificando…';
+ if(!await verif(a)){if(!E('rb'))return;const x=fallo();er('La contraseña actual no es correcta.'+(x?' Esperá '+x+' s para reintentar.':''));b.disabled=false;b.textContent='Cambiar';return}
+ if(!S)return;okf();const salt=crypto.getRandomValues(new Uint8Array(16)),meta={salt:b64(salt),it:ITER},key=await dk(n,salt,ITER);
+ if(!S)return;const snap=JSON.stringify(S);CK=key;VS=meta;
+ const p=wq.then(async()=>{localStorage.setItem(VK,await sealStr(key,snap,meta))});wq=p.catch(()=>{});
+ try{await p}catch(_){return er('No se pudo guardar la contraseña nueva.')}
+ if(E('md'))abrir(`<h2>Contraseña actualizada</h2><p class="sm">Desde ahora tus datos se abren con la contraseña nueva.</p><div class="ft"><button class="pri" onclick="cerrar()">Listo</button></div>`)}
+const priv=()=>{S.priv=S.priv?0:1;save();render()};
+
+/* ---------- Respaldo (cifrado por defecto) ---------- */
+function resp(){pedirPw('Por seguridad, confirmá tu contraseña para abrir el respaldo.',respM)}
+function respM(){abrir(`<h2>Respaldo</h2><div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><button onclick="verE()">Cifrado</button><button onclick="verJ()">JSON sin cifrar</button><button onclick="verC()">CSV sin cifrar</button><button onclick="impJ()">Importar</button></div>
+ <textarea id="ta" spellcheck="false" autocomplete="off" onfocus="this.select()"></textarea><p class="sm">El respaldo cifrado es el recomendado: sin tu contraseña no se puede leer, así que podés guardarlo donde quieras. El JSON y el CSV quedan en texto plano (el JSON no incluye tu clave de Finnhub): no los subas a la nube ni los compartas. Para restaurar, pegá el texto y tocá Importar; reemplaza los datos actuales.</p>
+ <div class="err" id="er"></div><div class="ft" style="justify-content:space-between"><button onclick="twice(this,borrarP)">Eliminar este portafolio</button><span style="display:flex;gap:8px"><button onclick="descargar()">Descargar</button><button class="pri" onclick="cerrar()">Cerrar</button></span></div>`);verE()}
+async function verE(){await wq;if(E('ta'))E('ta').value=localStorage.getItem(VK)||''}
+const verJ=()=>{E('ta').value=JSON.stringify(S,(k,v)=>k==='ser'||k==='serTs'||k==='key'?undefined:v,1)};
+const csv=s=>'"'+(/^[=+\-@\t\r]/.test(s)?"'":'')+String(s).replace(/"/g,'""')+'"';
+const verC=()=>{E('ta').value='portafolio,fecha,tipo,ticker,cantidad,precio_ars,comisiones_ars,dividendo_ars\n'+S.ps.flatMap(p=>p.ops.map(z=>[csv(p.name),z.d,{c:'compra',v:'venta',d:'dividendo'}[z.k],z.t,z.q,z.p,z.f,z.m].join(','))).join('\n')};
+function descargar(){const t=E('ta').value;if(!t)return;const j=t.trim().startsWith('{'),
+  a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:j?'application/json':'text/csv'}));a.download='patrimonio-respaldo-'+hoy()+(j?'.json':'.csv');
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function impJ(){const t=E('ta').value.trim();let j;try{j=JSON.parse(t)}catch(_){return E('er').textContent='El texto no es un respaldo JSON válido.'}
+ if(j&&j.ct&&j.salt&&j.iv){bkp=t;return abrir(`<h2>Respaldo cifrado</h2><p class="sm">Ingresá la contraseña con la que se hizo este respaldo. Reemplaza los datos actuales.</p><form onsubmit="impC(event)">${pwf('bpw','Contraseña del respaldo','off')}<div class="err" id="er"></div><div class="ft"><button type="button" onclick="cerrar()">Cancelar</button><button class="pri" id="rb">Importar</button></div></form>`)}
+ const x=limpia(j);if(!x)return E('er').textContent='El texto no es un respaldo JSON válido.';aplicar(x)}
+async function impC(e){e.preventDefault();const b=E('rb');b.disabled=true;b.textContent='Descifrando…';
+ try{const j=JSON.parse(bkp),x=limpia(await unseal(await dk(E('bpw').value,ub(j.salt),j.it),bkp));if(!x)throw 0;bkp='';aplicar(x)}
+ catch(_){if(E('rb')){E('er').textContent='Contraseña incorrecta o respaldo dañado.';b.disabled=false;b.textContent='Importar'}}}
+function aplicar(x){if(!S)return;norm(x);save();cerrar();render()}
 function borrarP(){S.ps=S.ps.filter(p=>p.id!==S.a);norm(S);save();cerrar();render()}
 
 /* ---------- Cotizaciones en vivo, directo desde el navegador ---------- */
-const PROX=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?'+encodeURIComponent(u)];
+const PROX={A:{n:'allorigins.win',f:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)},C:{n:'corsproxy.io',f:u=>'https://corsproxy.io/?url='+encodeURIComponent(u)}};
+const wkp=()=>S.cfg.wk?{n:'tu proxy',f:u=>S.cfg.wk+(S.cfg.wk.includes('?')?'&':'?')+'url='+encodeURIComponent(u)}:null;
 let busy=0,vez=0;
 const isUS=t=>/\.US$/.test(t),base=t=>t.replace(/\.US$/,'');
 async function gj(u,directo){
- const fs=directo?[x=>x]:[];fs.push(...(S.cfg.px==='A'?[PROX[0]]:S.cfg.px==='C'?[PROX[1]]:PROX));
- for(const f of fs){try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000),r=await fetch(f(u),{signal:c.signal,cache:'no-store'});clearTimeout(tm);if(r.ok)return await r.json()}catch(e){}}
- throw new Error('sin respuesta')}
+ const px=S.cfg.px,W=wkp(),fs=directo?[{n:'directo',f:x=>x}]:[],er=[];
+ if(px==='A')fs.push(PROX.A);else if(px==='C')fs.push(PROX.C);else{if(W)fs.push(W);if(px!=='W')fs.push(PROX.A,PROX.C)}
+ for(const p of fs){let tm;try{const c=new AbortController();tm=setTimeout(()=>c.abort(),9000);const r=await fetch(p.f(u),{signal:c.signal,cache:'no-store'});
+  if(r.ok)return await r.json();er.push(p.n+': HTTP '+r.status)}
+  catch(e){er.push(p.n+': '+(e.name==='AbortError'?'tiempo agotado':e instanceof SyntaxError?'respuesta inválida':'bloqueado o sin red'))}finally{clearTimeout(tm)}}
+ throw new Error(er.join('; ')||'sin respuesta')}
+/* Símbolo de Yahoo: CEDEARs y acciones locales con .BA (los puntos pasan a guion), EE.UU. sin sufijo */
+const ysym=t=>isUS(t)?base(t).replace(/^BRKB$/,'BRK-B').replace(/\./g,'-'):t.replace(/\./g,'-')+'.BA';
 /* Yahoo Finance: TICKER.BA (CEDEARs y acciones locales, en ARS) o TICKER de EE.UU. (USD, se pasa a ARS con el CCL) */
 async function yq(t,ty,full){
  const us=isUS(t),k=us?S.ccl:1;if(!k)throw new Error('falta el CCL');
- const j=await gj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(us?base(t):t+'.BA')+'?range='+(full?'1y':'5d')+'&interval=1d'),x=j.chart.result[0],c=x.indicators.quote[0].close,s=x.timestamp.map((a,i)=>[a*1000,c[i]]).filter(a=>a[1]!=null);
+ const j=await gj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ysym(t))+'?range='+(full?'1y':'5d')+'&interval=1d'),x=j.chart.result[0],c=x.indicators.quote[0].close,s=x.timestamp.map((a,i)=>[a*1000,c[i]]).filter(a=>a[1]!=null);
  return{p:x.meta.regularMarketPrice*k,prev:(s.length>1?s[s.length-2][1]:x.meta.chartPreviousClose)*k,ts:x.meta.regularMarketTime*1000,ser:full?s.map(a=>[a[0],a[1]*k]):null}}
 /* Finnhub: precio en USD del subyacente; los CEDEARs se convierten con ratio y CCL (precio implícito) */
 async function fq(t,ty){
@@ -277,35 +461,50 @@ async function fq(t,ty){
  return{p:j.c*k,prev:(j.pc||j.c)*k,ts:(j.t||Date.now()/1000)*1000,ser:null}}
 function tks(){const m={};S.ps.forEach(p=>{const{h}=calc(p.ops);for(const t in h)if(h[t].q>0)m[t]=h[t].ty});return Object.entries(m).slice(0,40)}
 async function actualizar(manual){
- if(busy||(document.hidden&&!manual))return;busy=1;
- const L=tks(),fail=[],now=Date.now();let i=0;
+ if(!S||locked||busy||(document.hidden&&!manual))return;busy=1;
+ const L=tks(),fail=[],now=Date.now();let i=0,er0='';
  if(!S.cclFijo){try{const d=await gj('https://dolarapi.com/v1/dolares/contadoconliqui',true);if(d.venta>0)S.ccl=d.venta}catch(e){}}
- const w=async()=>{while(i<L.length){const[t,ty]=L[i++];try{
+ const w=async()=>{while(i<L.length&&S){const[t,ty]=L[i++];try{
   const full=S.cfg.prov==='F'?0:!(S.ser[t]&&now-(S.serTs[t]||0)<216e5),q=S.cfg.prov==='F'?await fq(t,ty):await yq(t,ty,full),o=S.px[t]||{h:[]};
   S.px[t]={...o,p:q.p,prev:q.prev,d:q.ts||now,live:1,h:o.h||[]};
   if(q.ser&&q.ser.length){S.ser[t]=q.ser;S.serTs[t]=now}
- }catch(e){fail.push(t)}}};
+ }catch(e){fail.push(t);er0=er0||e.message}}};
  await Promise.all([w(),w(),w(),w()]);
- S.net=!L.length||fail.length<L.length;if(S.net)S.lu=Date.now();S.fail=fail;vez=1;busy=0;save();
+ if(!S){busy=0;return}
+ S.net=!L.length||fail.length<L.length;if(S.net)S.lu=Date.now();S.fail=fail;S.err=fail.length?er0:'';vez=1;busy=0;save();
  if(!E('ov').classList.contains('on')&&!(document.activeElement&&document.activeElement.classList.contains('pi')))render()}
+const mot=()=>S.err?' Motivo: '+esc(S.err)+'.':'';
 const stt=()=>{const h=S.lu?new Date(S.lu).toLocaleTimeString('es-AR'):'',bt=' <button onclick="actualizar(true)">Actualizar ahora</button> <button onclick="cotModal()">Configurar</button>';
  if(!vez)return'Conectando con el mercado…'+bt;
- if(!S.lu)return'No se pudo conectar con el mercado. Mientras tanto podés cargar los precios a mano; probá otro proxy o Finnhub en Configurar.'+bt;
- return(S.net?`Cotizaciones en vivo, actualizadas a las ${h}. Se renuevan solas cada 60 segundos.`:`Sin conexión: se muestran los últimos precios guardados (${h}). Podés corregirlos a mano.`)+(S.fail.length&&S.net?` Sin cotización para ${S.fail.join(', ')}: cargá el precio a mano en esos activos.`:'')+bt};
+ if(!S.lu)return'No se pudo conectar con el mercado.'+mot()+' Mientras tanto podés cargar los precios a mano. Lo más estable es usar tu propio proxy: tocá Configurar.'+bt;
+ return(S.net?`Cotizaciones en vivo, actualizadas a las ${h}. Se renuevan solas cada 60 segundos.`:`Sin conexión: se muestran los últimos precios guardados (${h}). Podés corregirlos a mano.`+mot()+(S.err?' Probá con tu propio proxy en Configurar.':''))+(S.fail.length&&S.net?` Sin cotización para ${S.fail.join(', ')}: cargá el precio a mano en esos activos.`:'')+bt};
 function cotModal(){abrir(`<h2>Cotizaciones en vivo</h2><div class="fg">
  <label class="w">Fuente de precios<select id="cp"><option value="Y"${S.cfg.prov==='Y'?' selected':''}>Yahoo Finance, sin clave (acciones de EE.UU. y CEDEARs .BA)<option value="F"${S.cfg.prov==='F'?' selected':''}>Finnhub, con tu API key (EE.UU.; CEDEARs por ratio y CCL)</select></label>
  <label class="w">API key de Finnhub (finnhub.io, gratis)<input id="ck" value="${esc(S.cfg.key)}" placeholder="Pegá tu clave" autocomplete="off"></label>
- <label class="w">Proxy CORS para Yahoo Finance<select id="cx"><option value="auto"${S.cfg.px==='auto'?' selected':''}>Automático (allorigins.win y corsproxy.io)<option value="A"${S.cfg.px==='A'?' selected':''}>Solo allorigins.win<option value="C"${S.cfg.px==='C'?' selected':''}>Solo corsproxy.io</select></label>
+ <label class="w">Proxy para Yahoo Finance<select id="cx"><option value="auto"${S.cfg.px==='auto'?' selected':''}>Automático (tu proxy primero, después allorigins.win y corsproxy.io)<option value="W"${S.cfg.px==='W'?' selected':''}>Solo mi proxy (recomendado)<option value="A"${S.cfg.px==='A'?' selected':''}>Solo allorigins.win<option value="C"${S.cfg.px==='C'?' selected':''}>Solo corsproxy.io</select></label>
+ <label class="w">Dirección de tu proxy (Cloudflare Worker)<input id="cw" value="${esc(S.cfg.wk)}" placeholder="https://yahoo-proxy.tu-usuario.workers.dev" autocomplete="off"></label>
  <label class="w" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cc2" ${S.cclFijo?'':'checked'} style="width:auto"> Dólar CCL automático (dolarapi.com)</label></div>
- <p class="sm">Los proxies son servicios públicos de terceros: ven los tickers que consultás. La clave de Finnhub queda solo en este navegador.</p><p class="sm" id="pb" style="min-height:20px"></p>
+ <p class="sm">Los proxies públicos son servicios de terceros: ven los tickers que consultás y pueden fallar o bloquear tu sitio. Con tu propio proxy no depende de nadie. La clave de Finnhub queda solo en este navegador.</p><p class="sm" id="pb" style="min-height:20px"></p>
  <div class="ft"><button onclick="cerrar()">Cancelar</button><button onclick="probar()">Probar conexión</button><button class="pri" onclick="guCot()">Guardar</button></div>`)}
-const leeCfg=()=>({prov:E('cp').value,key:E('ck').value.trim(),px:E('cx').value});
+const leeCfg=()=>({prov:E('cp').value,key:E('ck').value.trim(),px:E('cx').value,wk:E('cw').value.trim().replace(/\/+$/,'')});
 async function probar(){const o=S.cfg;S.cfg=leeCfg();E('pb').textContent='Probando…';
  try{const q=S.cfg.prov==='F'?await fq('NVDA','CEDEAR'):await yq('NVDA','CEDEAR',false);E('pb').innerHTML='<span class="up">Funciona.</span> NVDA.BA vale '+new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(q.p)+'.'}
  catch(e){E('pb').innerHTML='<span class="dn">No se pudo obtener el precio ('+esc(e.message)+').</span> Probá otro proxy, otra fuente o revisá tu conexión.'}finally{S.cfg=o}}
-function guCot(){S.cfg=leeCfg();S.cclFijo=!E('cc2').checked;save();cerrar();actualizar(true)}
+function guCot(){const c=leeCfg();if(c.wk&&!/^https:\/\/[A-Za-z0-9.-]+(:\d+)?(\/[\w\-./]*)?$/.test(c.wk))return E('pb').innerHTML='<span class="dn">La dirección de tu proxy tiene que empezar con https:// y no puede tener espacios.</span>';
+ S.cfg=c;S.cclFijo=!E('cc2').checked;save();cerrar();actualizar(true)}
+/* Buscador de Yahoo: al escribir un ticker o nombre se suman a las opciones los CEDEARs, acciones y ETFs de Buenos Aires (.BA) que tenga Yahoo */
+let yst=0,yq0='';
+const ysb=v=>{clearTimeout(yst);v=v.trim();if(v.length<2)return;yst=setTimeout(()=>ysearch(v),350)};
+async function ysearch(v){if(!S||locked||v===yq0||S.cfg.prov==='F')return;yq0=v;
+ try{const j=await gj('https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(v)+'&quotesCount=15&newsCount=0&listsCount=0'),add=[];
+  (j.quotes||[]).forEach(r=>{const sy=String(r&&r.symbol||'');if(!/\.BA$/.test(sy)||!/^(EQUITY|ETF)$/.test(r.quoteType))return;
+   const t=sy.slice(0,-3).replace(/-/g,'.');if(!TKR.test(t)||TK[t])return;
+   TK[t]={n:String(r.longname||r.shortname||t).slice(0,80),ty:r.quoteType==='ETF'?'ETF':'CEDEAR',r:'-'};add.push(t)});
+  if(add.length)E('tk').insertAdjacentHTML('beforeend',add.map(t=>`<option value="${esc(t)}">${esc(TK[t].n)}</option>`).join(''))}catch(e){}}
+function aplicaCus(){const add=[];for(const t in S.cus)if(TKR.test(t)&&!TK[t]){TK[t]={n:S.cus[t].n,ty:S.cus[t].ty,r:'-'};add.push(t)}
+ if(add.length)E('tk').insertAdjacentHTML('beforeend',add.map(t=>`<option value="${esc(t)}">${esc(TK[t].n)}</option>`).join(''))}
 setInterval(()=>actualizar(),6e4);addEventListener('online',()=>actualizar(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar()});
-actualizar();render();
+boot();
 </script>
 </body>
 </html>
