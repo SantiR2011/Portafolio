@@ -225,8 +225,8 @@ function render(){
  E('hero').innerHTML=`<div class="card"><div class="sm">Valor del portafolio</div><div class="big">${mo(V)}</div><div class="sm">${hs.length} ${hs.length===1?'activo':'activos'} en cartera</div></div>
  <div class="card"><div class="sm">Ganancia total</div><div class="big ${cl(V-C)}">${mo(V-C)}</div><div class="${cl(V-C)}">${pc(C?(V-C)/C*100:0)}<span class="sm"> sobre ${mo(C)} invertidos</span></div></div>
  <div class="card"><div class="hd" style="margin:0"><span class="sm">Variación del período</span><div class="seg">${Object.keys(PL).map(k=>`<button class="${S.per===k?'on':''}" onclick="per('${k}')">${PL[k]}</button>`).join('')}</div></div><div class="big ${cl(pf.g)}">${mo(pf.g)}</div><div class="${cl(pf.g)}">${pc(pf.p)}</div><div class="sm">${pf.cut?'Desde tu primera operación. ':''}Calculada con cotizaciones de mercado.</div></div>`;
- E('tabs').innerHTML=[['t','Tenencias'],['e','Evolución'],['h','Historial'],['a','Análisis'],['g','Objetivos'],['j','Diario'],['i','Informes']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tb('${k}')">${n}</button>`).join('');
- E('pane').innerHTML=tab==='t'?tenencias(hs,V):tab==='e'?evolucion(o):tab==='h'?historial(o,r):tab==='a'?analisis(o,hs,V,C):tab==='g'?objetivos():tab==='j'?diario():informes(o,r);
+ E('tabs').innerHTML=[['t','Tenencias'],['e','Evolución'],['h','Historial'],['r',repTab(hs)],['a','Análisis'],['g','Objetivos'],['j','Diario'],['i','Informes']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tb('${k}')">${n}</button>`).join('');
+ E('pane').innerHTML=tab==='t'?tenencias(hs,V):tab==='e'?evolucion(o):tab==='h'?historial(o,r):tab==='r'?reportes(hs):tab==='a'?analisis(o,hs,V,C):tab==='g'?objetivos():tab==='j'?diario():informes(o,r);
  if(tab==='i')cambiarPeriodoInforme();
  revisarAlertas()}
 
@@ -686,6 +686,46 @@ async function ysearch(v){if(!S||locked||v===yq0||S.cfg.prov==='F')return;yq0=v;
   if(add.length)E('tk').insertAdjacentHTML('beforeend',add.map(t=>`<option value="${esc(t)}">${esc(TK[t].n)}</option>`).join(''))}catch(e){}}
 function aplicaCus(){const add=[];for(const t in S.cus)if(TKR.test(t)&&!TK[t]){TK[t]={n:S.cus[t].n,ty:S.cus[t].ty,r:'-'};add.push(t)}
  if(add.length)E('tk').insertAdjacentHTML('beforeend',add.map(t=>`<option value="${esc(t)}">${esc(TK[t].n)}</option>`).join(''))}
+/* ---------- Reportes: próximos balances (calendario de Finnhub) ---------- */
+const REPSYM={DISN:'DIS','BA.C':'BAC',BRKB:'BRK.B',TRVV:'TRV',NOKA:'NOK',TXR:'TX',XROX:'XRX',YPFD:'YPF',PAMP:'PAM',TGSU2:'TGS',TECO2:'TEO',IRSA:'IRS',CRES:'CRESY'},
+ REPLOC=['GGAL','BMA','BBAR','SUPV','CEPU','EDN','LOMA'];
+let REP={sig:'',at:0,load:false,data:{},err:''};
+const repSym=e=>{const t=base(e.t);if(e.x.ty==='ETF')return null;return REPSYM[t]||(e.x.ty==='Acción'&&!isUS(e.t)&&!REPLOC.includes(t)?null:t)},
+ repIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),
+ repDias=f=>Math.round((new Date(f+'T00:00')-new Date(repIso(new Date())+'T00:00'))/864e5),
+ repCuando=n=>n===0?'Hoy':n===1?'Mañana':'En '+n+' días',
+ repHora=h=>h==='bmo'?'antes de la apertura':h==='amc'?'después del cierre':h==='dmh'?'durante la rueda':'horario a confirmar';
+const repList=hs=>hs.map(e=>{const y=repSym(e),d=y&&REP.data[y];return d&&repDias(d.date)>=0?{t:base(e.t),n:(TK[e.t]||{}).n||e.t,d}:null}).filter(Boolean).sort((a,b)=>a.d.date.localeCompare(b.d.date));
+function repTab(hs){repCargar(hs);const n=repList(hs).filter(x=>repDias(x.d.date)<=7).length;return 'Reportes'+(n?' ('+n+')':'')}
+async function repCargar(hs,forzar){
+ const syms=[...new Set(hs.map(repSym).filter(Boolean))],sig=S.cfg.key+'|'+[...syms].sort();
+ if(!S.cfg.key||!syms.length||REP.load||(!forzar&&sig===REP.sig&&Date.now()-REP.at<216e5))return;
+ REP={sig,at:Date.now(),load:true,data:sig===REP.sig?REP.data:{},err:''};
+ const hoy=new Date(),fin=new Date(Date.now()+120*864e5);let mal=0;
+ for(const y of syms){const c=new AbortController(),tm=setTimeout(()=>c.abort(),9000);
+  try{const r=await fetch('https://finnhub.io/api/v1/calendar/earnings?from='+repIso(hoy)+'&to='+repIso(fin)+'&symbol='+encodeURIComponent(y)+'&token='+encodeURIComponent(S.cfg.key),{signal:c.signal});
+   if(!r.ok)throw new Error(r.status===401?'La API key de Finnhub no es válida.':r.status===429?'Finnhub pidió esperar un minuto.':'Finnhub respondió con error '+r.status+'.');
+   const l=((await r.json()).earningsCalendar||[]).filter(z=>/^\d{4}-\d\d-\d\d$/.test(z.date)&&repDias(z.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+   if(l[0])REP.data[y]=l[0];else delete REP.data[y]}
+  catch(e){mal++;REP.err=/Finnhub/.test(e.message)?e.message:'No se pudo conectar con Finnhub.'}finally{clearTimeout(tm)}
+  if(!S||mal>2)break}
+ REP.load=false;if(S&&E('pane').innerHTML)render()}
+function repForzar(){const{h}=calc(P().ops);REP.at=0;repCargar(Object.entries(h).filter(([,x])=>x.q>0).map(([t,x])=>({t,x})),true);render()}
+function reportes(hs){
+ const l=repList(hs),sin=hs.filter(e=>!l.some(x=>x.t===base(e.t))).map(e=>esc(base(e.t))),cerca=l.filter(x=>repDias(x.d.date)<=7);
+ if(!S.cfg.key)return `<div class="card"><div class="hd"><h2>Próximos reportes</h2></div><p class="sm">Para ver las fechas, cargá tu API key gratuita de Finnhub (finnhub.io) en la configuración de cotizaciones. Podés seguir usando Yahoo para los precios.</p></div>`;
+ let mes='';
+ const filas=l.map(x=>{const f=new Date(x.d.date+'T00:00'),m=MES[f.getMonth()]+' '+f.getFullYear(),cab=m!==mes?`<h2 style="margin-top:16px">${mes=m}</h2>`:'';
+  return cab+`<div class="li"><div><b>${f.getDate()} · ${esc(x.t)}</b><div class="sm">${esc(x.n)}</div><div class="sm">Trimestre ${+x.d.quarter||'-'} de ${+x.d.year||'-'}, ${repHora(x.d.hour)}</div></div><div style="text-align:right"><b class="${repDias(x.d.date)<=7?'up':''}">${repCuando(repDias(x.d.date))}</b></div></div>`}).join('');
+ return `<div class="card"><div class="hd"><h2>Próximos reportes</h2><div class="seg">${l.length?'<button onclick="repIcs()">Agregar al calendario</button>':''}<button onclick="repForzar()">Actualizar</button></div></div>
+ ${cerca.length?`<div class="mini"><b>Esta semana:</b> ${cerca.map(x=>esc(x.t)+' ('+repCuando(repDias(x.d.date)).toLowerCase()+')').join(', ')}</div>`:''}
+ ${REP.load?'<p class="sm">Buscando fechas…</p>':''}${REP.err?`<p class="dn">${esc(REP.err)}</p>`:''}${filas}
+ ${!REP.load&&!l.length&&!REP.err?'<p class="sm">No hay reportes anunciados en los próximos 120 días para tus activos.</p>':''}
+ ${!REP.load&&sin.length?`<p class="sm" style="margin-top:16px">Sin fecha disponible: ${sin.join(', ')}. Los ETFs no presentan balances y Finnhub no cubre muchas empresas locales.</p>`:''}
+ <p class="sm">Fuente: Finnhub. Las fechas pueden cambiar; confirmalas con la empresa.</p></div>`}
+function repIcs(){const{h}=calc(P().ops),hs=Object.entries(h).filter(([,x])=>x.q>0).map(([t,x])=>({t,x}));
+ const ev=repList(hs).map(x=>{const d=x.d.date.replace(/-/g,'');return ['BEGIN:VEVENT','UID:'+x.t+'-'+d+'@patrimonio','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART;VALUE=DATE:'+d,'SUMMARY:Reporte de '+x.t,'BEGIN:VALARM','TRIGGER:-PT12H','ACTION:DISPLAY','DESCRIPTION:Mañana reporta '+x.t,'END:VALARM','END:VEVENT'].join('\r\n')});
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Patrimonio//Reportes//ES',...ev,'END:VCALENDAR'].join('\r\n')],{type:'text/calendar'}));a.download='reportes.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 setInterval(()=>actualizar(),6e4);addEventListener('online',()=>actualizar(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar()});
 boot();
 </script>
