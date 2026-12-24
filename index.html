@@ -489,7 +489,14 @@ function limpia(x){
  if(x.ser&&typeof x.ser==='object')for(const t in x.ser)if(TKR.test(t))ser[t]=pairs(x.ser[t]).slice(-400);
  const cus={};if(x.cus&&typeof x.cus==='object')for(const t in x.cus){const c=x.cus[t];if(TKR.test(t)&&c&&typeof c==='object')cus[t]={n:String(c.n||'').slice(0,80),ty:['CEDEAR','Acción','ETF'].includes(c.ty)?c.ty:'CEDEAR'}}
  return{ps,a:cid(x.a),cur:x.cur,ccl:fin(x.ccl),th:x.th,px,gm:x.gm,per:x.per,ser,serTs:{},cclFijo:!!x.cclFijo,lu:fin(x.lu),
-  cus,cfg:x.cfg&&typeof x.cfg==='object'?x.cfg:{},sec:x.sec&&typeof x.sec==='object'?x.sec:{},priv:x.priv?1:0}}
+  cus,cfg:x.cfg&&typeof x.cfg==='object'?x.cfg:{},sec:x.sec&&typeof x.sec==='object'?x.sec:{},priv:x.priv?1:0,...extras(x)}}
+/* Objetivos, alertas y diario también se conservan al entrar y al importar respaldos */
+function extras(x){
+ const l=v=>(Array.isArray(v)?v:[]).filter(o=>o&&typeof o==='object').slice(-2000),
+  str=(v,n)=>String(v||'').slice(0,n),fec=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'',ids=o=>({id:cid(o.id),portfolio:cid(o.portfolio)});
+ return{goals:l(x.goals).map(g=>({...ids(g),name:str(g.name,60),target:fin(g.target),date:fec(g.date),note:str(g.note,140)})),
+  alerts:l(x.alerts).map(a=>({...ids(a),t:str(a.t,14),kind:a.kind==='below'?'below':'above',value:fin(a.value),hit:!!a.hit})),
+  journal:l(x.journal).map(j=>({...ids(j),title:str(j.title,200),date:fec(j.date),ticker:str(j.ticker,14),body:str(j.body,20000)}))}}
 
 /* ---------- Intentos fallidos: espera creciente (frena la prueba de contraseñas a mano) ---------- */
 const fl=()=>{try{return JSON.parse(localStorage.getItem(FK))||{n:0,u:0}}catch(e){return{n:0,u:0}}};
