@@ -104,15 +104,6 @@ body.priv #hero .big,body.priv #hero .card>div:not(.sm):not(.hd),body.priv #pane
 .notice{border:1px solid color-mix(in srgb,var(--ac) 55%,var(--bd));background:color-mix(in srgb,var(--ac) 9%,var(--card));border-radius:9px;padding:12px;margin:10px 0}
 .inline-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 .small-table{font-size:12px}
-.md.wide{max-width:920px}
-.asset-link{border:0;background:none;color:var(--ac);padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.evo-controls{display:flex;gap:6px;flex-wrap:wrap}
-.evo-controls button{font-size:12px;padding:5px 9px}
-.evo-controls .on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
-.metric-note{font-size:11px;color:var(--mu);line-height:1.45}
-.sim-legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--mu);font-size:12px;margin-top:8px}
-.sim-legend span{display:inline-flex;gap:6px;align-items:center}
-.sim-legend i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ac)}
 @media(max-width:600px){.bar-row{grid-template-columns:85px 1fr auto}.kpi .big{font-size:19px}.tabs button{padding:9px 11px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media print{header,.tabs,.no-print,button,select{display:none!important}body{background:#fff;color:#111}.card,.kpi{break-inside:avoid;border-color:#bbb;background:#fff;color:#111}main{max-width:none;padding:0}.sm{color:#555}}
@@ -163,7 +154,7 @@ const rs=v=>{v=v.trim().toUpperCase().replace(/\.(BA|US)$/,'');if(TK[v])return v
 E('chips').innerHTML=['AAPL','MELI','GGAL','YPFD','SPY','NVDA'].map(t=>`<button onclick="opModal('${t}')">${t}</button>`).join('');
 
 /* ---------- Estado (se guarda en este navegador) ---------- */
-let tab='t',yr=new Date().getFullYear(),kk='c',S,evoRange='1A';
+let tab='t',yr=new Date().getFullYear(),kk='c',S;
 function mig(){try{const o=JSON.parse(localStorage.getItem('portafolio-v1'));if(!o||!Array.isArray(o.ps))return;
  o.ps.forEach(p=>p.ops=p.ops.filter(z=>z.id>100));o.ps=o.ps.filter(p=>p.ops.length||p.id!=='p1');
  return{ps:o.ps,a:o.a,cur:o.cur,ccl:o.ccl===1180?0:o.ccl||0,th:o.th}}catch(e){}}
@@ -213,7 +204,7 @@ function mk(ops){const real=ops.filter(z=>z.k!=='d'),ser={},now=Date.now();
   for(const t in h)if(h[t].q>1e-9){v+=h[t].q*px(t,d);c+=h[t].c}return{v,c}}}
 function win(o){const f=+new Date(o.filter(z=>z.k!=='d').sort(srt)[0].d+'T00:00'),a=Date.now()-PD[S.per]*864e5;return{s:Math.max(f,a),cut:f>a}}
 function perf(o){const{s,cut}=win(o),now=Date.now(),val=mk(o),a=val(s),b=val(now),si=iso(new Date(s)),f=o.filter(z=>z.k!=='d'&&z.d>si);
- const bu=f.filter(z=>z.k==='c').reduce((t,z)=>t+tot(z),0),se=f.filter(z=>z.k==='v').reduce((t,z)=>t+tot(z),0),dv=f.filter(z=>z.k==='d').reduce((t,z)=>t+z.m,0),g=b.v-a.v-bu+se+dv,base=a.v+bu;
+ const bu=f.filter(z=>z.k==='c').reduce((t,z)=>t+tot(z),0),se=f.filter(z=>z.k==='v').reduce((t,z)=>t+tot(z),0),g=b.v-a.v-bu+se,base=a.v+bu;
  return{g,p:base?g/base*100:0,cut}}
 
 /* ---------- Pantalla ---------- */
@@ -230,9 +221,9 @@ function render(){
  if(!has)return;
  const{h,r}=calc(o);
  const hs=Object.entries(h).filter(([,x])=>x.q>0).map(([t,x])=>{const q=pq(t,o),p=q.p||x.c/x.q;return{t,x,p,d:q.d,v:x.q*p}}).sort((a,b)=>b.v-a.v);
- const V=hs.reduce((s,e)=>s+e.v,0),C=hs.reduce((s,e)=>s+e.x.c,0),realized=Object.values(r).reduce((s,v)=>s+v,0),dividendTotal=o.filter(z=>z.k==='d').reduce((s,z)=>s+z.m,0),totalResult=V-C+realized+dividendTotal,pf=perf(o);
+ const V=hs.reduce((s,e)=>s+e.v,0),C=hs.reduce((s,e)=>s+e.x.c,0),pf=perf(o);
  E('hero').innerHTML=`<div class="card"><div class="sm">Valor del portafolio</div><div class="big">${mo(V)}</div><div class="sm">${hs.length} ${hs.length===1?'activo':'activos'} en cartera</div></div>
- <div class="card"><div class="sm">Resultado acumulado</div><div class="big ${cl(totalResult)}">${mo(totalResult)}</div><div class="sm">No realizado ${mo(V-C)} · Ventas ${mo(realized)} · Dividendos ${mo(dividendTotal)}</div></div>
+ <div class="card"><div class="sm">Ganancia total</div><div class="big ${cl(V-C)}">${mo(V-C)}</div><div class="${cl(V-C)}">${pc(C?(V-C)/C*100:0)}<span class="sm"> sobre ${mo(C)} invertidos</span></div></div>
  <div class="card"><div class="hd" style="margin:0"><span class="sm">Variación del período</span><div class="seg">${Object.keys(PL).map(k=>`<button class="${S.per===k?'on':''}" onclick="per('${k}')">${PL[k]}</button>`).join('')}</div></div><div class="big ${cl(pf.g)}">${mo(pf.g)}</div><div class="${cl(pf.g)}">${pc(pf.p)}</div><div class="sm">${pf.cut?'Desde tu primera operación. ':''}Calculada con cotizaciones de mercado.</div></div>`;
  E('tabs').innerHTML=[['t','Tenencias'],['e','Evolución'],['h','Historial'],['r',repTab(hs)],['a','Análisis'],['g','Objetivos'],['j','Diario'],['i','Informes']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tb('${k}')">${n}</button>`).join('');
  E('pane').innerHTML=tab==='t'?tenencias(hs,V):tab==='e'?evolucion(o):tab==='h'?historial(o,r):tab==='r'?reportes(hs):tab==='a'?analisis(o,hs,V,C):tab==='g'?objetivos():tab==='j'?diario():informes(o,r);
@@ -241,7 +232,7 @@ function render(){
 
 function tenencias(hs,V){
  const rows=hs.map(e=>{const g=e.v-e.x.c,q=S.px[e.t]||{},dv=q.prev?(e.p/q.prev-1)*100:null;
-  return `<tr><td><button class="asset-link" onclick="fichaActivo('${esc(e.t)}')">${esc(e.t)}</button><span class="chip">${e.x.ty}</span><small>${esc(e.x.n||'')}</small><td>${nf(e.x.q,4)}<td>${mo(e.x.c/e.x.q)}<td><input class="pi" value="${nf(cv(e.p))}" data-t="${esc(e.t)}" onchange="setPx(this.dataset.t,this.value)" inputmode="decimal" aria-label="Precio actual de ${esc(e.t)}"><small>${q.live?'en vivo':q.h&&q.h.length?'manual':'de tu operación'} (${fd(e.d)})</small><td>${mo(e.v)}<td class="${cl(g)}">${S.gm==='%'?pc(g/e.x.c*100):mo(g)}<td class="${dv==null?'sm':cl(dv)}">${dv==null?'—':pc(dv)}</tr>`}).join('')||'<tr><td colspan="7" class="sm" style="text-align:left">No tenés tenencias activas. Cargá una compra para empezar de nuevo.</tr>';
+  return `<tr><td><b>${esc(e.t)}</b><span class="chip">${e.x.ty}</span><small>${esc(e.x.n||'')}</small><td>${nf(e.x.q,4)}<td>${mo(e.x.c/e.x.q)}<td><input class="pi" value="${nf(cv(e.p))}" data-t="${esc(e.t)}" onchange="setPx(this.dataset.t,this.value)" inputmode="decimal" aria-label="Precio actual de ${esc(e.t)}"><small>${q.live?'en vivo':q.h&&q.h.length?'manual':'de tu operación'} (${fd(e.d)})</small><td>${mo(e.v)}<td class="${cl(g)}">${S.gm==='%'?pc(g/e.x.c*100):mo(g)}<td class="${dv==null?'sm':cl(dv)}">${dv==null?'—':pc(dv)}</tr>`}).join('')||'<tr><td colspan="7" class="sm" style="text-align:left">No tenés tenencias activas. Cargá una compra para empezar de nuevo.</tr>';
  const R0=70,Cc=2*Math.PI*R0;let off=0;
  const seg=hs.map((e,i)=>{const l=e.v/V*Cc,s=`<circle r="${R0}" cx="90" cy="90" fill="none" stroke="${COL[i%8]}" stroke-width="26" stroke-dasharray="${l} ${Cc-l}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"><title>${esc(e.t)}</title></circle>`;off+=l;return s}).join('');
  return `<div class="row2"><div class="card"><div class="hd"><h2>Tus activos</h2><div class="seg"><button class="${S.gm==='%'?'on':''}" onclick="gm('%')">Ganancia en %</button><button class="${S.gm==='$'?'on':''}" onclick="gm('$')">Ganancia en monto</button></div></div>
@@ -249,44 +240,18 @@ function tenencias(hs,V){
  <p class="sm">${stt()}</p></div>
  <div class="card"><div class="hd"><h2>Composición</h2></div>${hs.length?`<svg viewBox="0 0 180 180" style="width:100%;max-width:210px;display:block;margin:0 auto">${seg}</svg><div class="leg">${hs.map((e,i)=>`<div><i style="background:${COL[i%8]}"></i>${esc(e.t)}<span>${nf(e.v/V*100,1)}%</span></div>`).join('')}</div>`:'<p class="sm">Sin datos para mostrar.</p>'}</div></div>`}
 
-const EVO_RANGES={ '3M':90,'6M':180,'1A':365,'3A':1095 };
-function setEvoRange(k){evoRange=k;render()}
-function evolucion(o){
- const real=o.filter(z=>z.k!=='d').sort(srt),now=Date.now();
- if(!real.length)return '<div class="card"><p class="sm">Todavía no hay operaciones para mostrar.</p></div>';
- const first=+new Date(real[0].d+'T00:00'),s=evoRange==='ALL'?first:Math.max(first,now-(EVO_RANGES[evoRange]||365)*864e5),val=mk(o),span=Math.max(1,now-s),N=Math.max(8,Math.min(48,Math.ceil(span/(30*864e5)))),pts=[];
- for(let i=0;i<=N;i++){const d=s+span*i/N;pts.push({d:new Date(d),...val(d)})}
- const last=pts[pts.length-1],gain=last.v-last.c, W=760,H=270,L=72,R=18,T=18,B=38;
- const values=pts.flatMap(x=>[cv(x.v),cv(x.c)]).filter(Number.isFinite),lo=Math.min(0,...values),hi=Math.max(1,...values),pad=(hi-lo)*.08||1,mn=Math.max(0,lo-pad),mx=hi+pad;
- const X=i=>L+i*(W-L-R)/N,Y=v=>T+(1-(cv(v)-mn)/(mx-mn||1))*(H-T-B);
- const line=k=>pts.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x[k]).toFixed(1)).join(' ');
- const compact=new Intl.NumberFormat('es-AR',{notation:'compact',maximumFractionDigits:1});
- const grid=[0,1,2,3].map(i=>{const v=mn+(mx-mn)*i/3;return `<line x1="${L}" x2="${W-R}" y1="${T+(1-i/3)*(H-T-B)}" y2="${T+(1-i/3)*(H-T-B)}" stroke="var(--bd)"/><text x="${L-9}" y="${T+(1-i/3)*(H-T-B)+3}" text-anchor="end" fill="var(--mu)" font-size="10">${compact.format(v)}</text>`}).join('');
- const label=d=>{const x=new Date(d);return span>730*864e5?MES[x.getMonth()].slice(0,3)+' '+String(x.getFullYear()).slice(2):String(x.getDate()).padStart(2,'0')+'/'+(x.getMonth()+1)};
- const xlabels=pts.map((x,i)=>i%Math.max(1,Math.round(N/6))===0?`<text x="${X(i)}" y="${H-10}" text-anchor="middle" fill="var(--mu)" font-size="10">${label(x.d)}</text>`:'').join('');
- const dots=pts.filter((x,i)=>i===0||i===pts.length-1||i%Math.max(1,Math.round(N/8))===0).map(x=>{const i=pts.indexOf(x);return `<circle cx="${X(i)}" cy="${Y(x.v)}" r="3" fill="var(--ac)"><title>${label(x.d)} · Valor ${mo(x.v)} · Costo ${mo(x.c)}</title></circle>`}).join('');
- const current=val(now);
- return `<div class="card feature-in"><div class="hd"><div><h2>Evolución del portafolio</h2><p class="sm">Compará el valor de mercado estimado con el costo de las posiciones que mantenés.</p></div><div class="evo-controls">${[['3M','3 meses'],['6M','6 meses'],['1A','1 año'],['3A','3 años'],['ALL','Todo']].map(([k,n])=>`<button class="${evoRange===k?'on':''}" onclick="setEvoRange('${k}')">${n}</button>`).join('')}</div></div>
- <div class="kpi-grid"><div class="kpi"><div class="sm">Valor actual estimado</div><div class="big">${mo(current.v)}</div></div><div class="kpi"><div class="sm">Costo de las posiciones actuales</div><div class="big">${mo(current.c)}</div></div><div class="kpi"><div class="sm">Resultado no realizado</div><div class="big ${cl(current.v-current.c)}">${mo(current.v-current.c)}</div></div></div>
- <div class="sc" style="margin-top:16px"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:520px" role="img" aria-label="Evolución estimada del portafolio">${grid}${xlabels}<path d="${line('c')}" fill="none" stroke="var(--mu)" stroke-width="2" stroke-dasharray="5 5"/><path d="${line('v')}" fill="none" stroke="var(--ac)" stroke-width="2.7"/>${dots}</svg></div>
- <div class="sim-legend"><span><i></i> Valor de mercado</span><span><i style="background:var(--mu)"></i> Costo de las posiciones</span></div>
- <p class="metric-note">La serie se reconstruye con las cotizaciones y operaciones guardadas. Cuando no hay un precio histórico exacto, la app interpola entre puntos conocidos; por eso no equivale a un extracto diario del broker. Período mostrado: ${evoRange==='ALL'?'todo el historial':({'3M':'últimos 3 meses','6M':'últimos 6 meses','1A':'último año','3A':'últimos 3 años'}[evoRange])}.</p></div>`
-}
-
-function fichaActivo(t){
- const p=P(),{h,r}=calc(p.ops),x=h[t];if(!x)return;
- const q=pq(t,p.ops),price=q.p||x.c/x.q,value=x.q*price,cost=x.c,all=Object.entries(h).reduce((a,[k,z])=>a+Math.max(0,z.q)*pq(k,p.ops).p,0),weight=all?value/all*100:0;
- const realized=p.ops.filter(z=>z.t===t&&z.k==='v').reduce((a,z)=>a+(r[z.id]||0),0),dividends=p.ops.filter(z=>z.t===t&&z.k==='d').reduce((a,z)=>a+z.m,0),unrealized=value-cost,totalResult=unrealized+realized+dividends;
- const hist=new Map();(S.ser[t]||[]).concat(S.px[t]?.h||[]).forEach(z=>{if(Array.isArray(z)&&Number.isFinite(+z[0])&&Number.isFinite(+z[1])&&+z[1]>0)hist.set(+z[0],+z[1])});
- if(price>0)hist.set(q.d||Date.now(),price);
- const points=[...hist.entries()].sort((a,b)=>a[0]-b[0]).slice(-80);let chart='<p class="sm">Todavía no hay suficientes cotizaciones históricas guardadas para dibujar el precio.</p>';
- if(points.length>1){const W=760,H=190,L=12,R=12,T=14,B=24,vs=points.map(z=>cv(z[1])),mn=Math.min(...vs),mx=Math.max(...vs),X=i=>L+i*(W-L-R)/(points.length-1),Y=v=>T+(1-(cv(v)-mn)/(mx-mn||1))*(H-T-B),path=points.map((z,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(z[1]).toFixed(1)).join(' ');chart=`<div class="sc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:480px"><line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--bd)"/><path d="${path}" fill="none" stroke="var(--ac)" stroke-width="2.5"/><circle cx="${X(points.length-1)}" cy="${Y(points.at(-1)[1])}" r="4" fill="var(--ac)"/></svg></div><p class="sm">${fd(new Date(points[0][0]))} a ${fd(new Date(points.at(-1)[0]))} · ${points.length} puntos registrados. No se inventan cotizaciones faltantes.</p>`}
- const ops=p.ops.filter(z=>z.t===t).sort(srt).reverse().slice(0,12),operations=ops.map(z=>`<tr><td>${fd2(z.d)}</td><td>${z.k==='c'?'Compra':z.k==='v'?'Venta':'Dividendo'}</td><td>${z.k==='d'?'—':nf(z.q,4)}</td><td>${mo(tot(z))}</td><td>${z.k==='v'?mo(r[z.id]||0):'—'}</td></tr>`).join('');
- abrir(`<div class="hd"><div><h2>${esc(t)} · ${esc(x.n||'Activo')}</h2><p class="sm">Ficha individual · ${esc(x.ty)}</p></div><div class="inline-actions"><button onclick="opModal('${esc(t)}')">+ Operación</button><button onclick="cerrar()">Cerrar</button></div></div>
- <div class="kpi-grid"><div class="kpi"><div class="sm">Cantidad actual</div><div class="big">${nf(x.q,4)}</div></div><div class="kpi"><div class="sm">Precio promedio de compra</div><div class="big">${mo(cost/x.q)}</div></div><div class="kpi"><div class="sm">Precio actual</div><div class="big">${mo(price)}</div><div class="sm">${q.live?'Cotización en vivo':q.d?'Último precio guardado':'Sin precio actualizado'}</div></div><div class="kpi"><div class="sm">Valor de mercado</div><div class="big">${mo(value)}</div></div><div class="kpi"><div class="sm">Peso en la cartera</div><div class="big">${nf(weight,2)}%</div></div><div class="kpi"><div class="sm">Resultado total registrado</div><div class="big ${cl(totalResult)}">${mo(totalResult)}</div></div></div>
- <div class="feature-grid" style="margin-top:12px"><div class="card"><h2>Resultado por componente</h2><div class="li"><span class="sm">No realizado</span><b class="${cl(unrealized)}">${mo(unrealized)}</b></div><div class="li"><span class="sm">Ventas realizadas</span><b class="${cl(realized)}">${mo(realized)}</b></div><div class="li"><span class="sm">Dividendos registrados</span><b>${mo(dividends)}</b></div><p class="metric-note">El resultado realizado usa el costo promedio ponderado y las comisiones registradas. No incluye impuestos que no hayas cargado.</p></div><div class="card"><h2>Historial de precio</h2>${chart}</div></div>
- <div class="card" style="margin-top:12px"><div class="hd"><h2>Últimas operaciones</h2><span class="sm">${p.ops.filter(z=>z.t===t).length} en total</span></div><div class="sc"><table class="small-table"><thead><tr><th>Fecha</th><th>Tipo</th><th>Cantidad</th><th>Importe</th><th>Resultado de venta</th></tr></thead><tbody>${operations||'<tr><td colspan="5">Sin operaciones.</td></tr>'}</tbody></table></div></div>`,true);
-}
+function evolucion(o){const{s}=win(o),now=Date.now(),val=mk(o),N=12,pts=[];
+ let body='<p class="sm">Todavía no hay suficiente historia para dibujar la evolución. Se arma a medida que pasan los días y cargás operaciones o precios nuevos.</p>';
+ if(now-s>432e5){for(let i=0;i<=N;i++){const d=s+(now-s)*i/N;pts.push({d:new Date(d),...val(d)})}
+  const W=720,H=240,L=64,Rr=14,T=14,B=28,vs=pts.flatMap(p=>[cv(p.v),cv(p.c)]),mx=Math.max(...vs)*1.08,mn=Math.min(...vs)*.85;
+  const X=i=>L+i*(W-L-Rr)/N,Y=v=>T+(1-(v-mn)/(mx-mn||1))*(H-T-B),ln=k=>pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(cv(p[k])).toFixed(1)).join(' ');
+  const cf=new Intl.NumberFormat('es-AR',{notation:'compact',maximumFractionDigits:1});
+  const lab=d=>S.per==='A'?MES[d.getMonth()].slice(0,3)+' '+String(d.getFullYear()).slice(2):d.getDate()+'/'+(d.getMonth()+1)+(S.per==='D'?' '+d.getHours()+'h':'');
+  const grid=[0,1,2,3].map(i=>{const v=mn+(mx-mn)*i/3;return `<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)"/><text x="${L-8}" y="${Y(v)+3}" text-anchor="end" fill="var(--mu)" font-size="10">${cf.format(v)}</text>`}).join('');
+  const xl=pts.map((p,i)=>i%3===0?`<text x="${X(i)}" y="${H-8}" text-anchor="middle" fill="var(--mu)" font-size="10">${lab(p.d)}</text>`:'').join('');
+  const dots=pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(cv(p.v))}" r="3" fill="var(--ac)"><title>${lab(p.d)}: ${mo(p.v)} (invertido ${mo(p.c)})</title></circle>`).join('');
+  body=`<div class="sc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:480px" role="img" aria-label="Evolución del valor del portafolio">${grid}${xl}<path d="${ln('c')}" fill="none" stroke="var(--mu)" stroke-dasharray="4 4"/><path d="${ln('v')}" fill="none" stroke="var(--ac)" stroke-width="2"/>${dots}</svg></div><p class="sm">Línea continua: valor estimado. Línea punteada: capital invertido. Período: ${PL[S.per].toLowerCase()}, elegilo arriba.</p>`}
+ return `<div class="card"><div class="hd"><h2>Evolución del portafolio</h2></div>${body}</div>`}
 
 function historial(o,r){const now=new Date(),cy=now.getFullYear(),cm=now.getMonth();
  const ys=[...new Set([cy,...o.map(z=>+z.d.slice(0,4))])].sort((a,b)=>b-a);
@@ -336,7 +301,6 @@ function analisis(o,hs,V,C){
   <div class="kpi"><div class="sm">Dividendos últimos 12 meses</div><div class="big">${mo(annual)}</div><div class="sm">Según dividendos que cargaste</div></div>
   <div class="kpi"><div class="sm">Promedio mensual registrado</div><div class="big">${mo(monthly)}</div><div class="sm">No es una promesa de cobro futuro</div></div>
  </div>
- ${rendimientoAvanzado(o)}
  <div class="gold-line"></div>
  <div class="feature-grid">
   <div class="card"><div class="hd"><h2>Por tipo de activo</h2></div>${barras(byType,V)}</div>
@@ -353,33 +317,6 @@ function analisis(o,hs,V,C){
   <p class="sm">La proyección anual toma los dividendos que registraste durante los últimos 12 meses y supone que se repiten. No predice fechas, importes futuros ni dividendos anunciados por las empresas.</p>
  </div></div>`;
 }
-function xirr(cashflows){
- const f=cashflows.filter(x=>Number.isFinite(x.amount)&&Number.isFinite(x.date)).sort((a,b)=>a.date-b.date);if(f.length<2||f[f.length-1].date-f[0].date<864e5||!f.some(x=>x.amount<0)||!f.some(x=>x.amount>0))return null;
- const base=f[0].date, npv=rate=>{if(rate<=-1)return Infinity;let sum=0;for(const x of f){const years=(x.date-base)/(365.25*864e5),den=Math.pow(1+rate,years);if(!Number.isFinite(den)||den===0)return Math.sign(x.amount)*Infinity;sum+=x.amount/den}return sum};
- let lo=-.9999,hi=1,fl=npv(lo),fh=npv(hi);while(fl*fh>0&&hi<1e6){hi=hi*2+1;fh=npv(hi)}if(!Number.isFinite(fl)||!Number.isFinite(fh)||fl*fh>0)return null;
- for(let i=0;i<180;i++){const mid=(lo+hi)/2,fm=npv(mid);if(Math.abs(fm)<1e-7)return mid;if(fl*fm>0){lo=mid;fl=fm}else{hi=mid;fh=fm}}return(lo+hi)/2;
-}
-function calcularXirr(o,currentValue){
- const flows=[];for(const z of o){const date=+new Date(z.d+'T12:00:00');if(z.k==='c')flows.push({date,amount:-tot(z)});else if(z.k==='v')flows.push({date,amount:tot(z)});else if(z.k==='d')flows.push({date,amount:z.m})}
- if(currentValue>0)flows.push({date:Date.now(),amount:currentValue});return xirr(flows);
-}
-function calcularTWR(o){
- const real=o.filter(z=>z.k!=='d').sort(srt);if(!real.length)return null;
- const now=Date.now(),val=mk(o),firstDate=new Date(real[0].d+'T00:00:00'),start=firstDate.getTime()-864e5;let cursor=start,linked=1,periods=0;
- while(cursor<now&&periods<1200){const d=new Date(cursor),monthEnd=new Date(d.getFullYear(),d.getMonth()+1,0,12,0,0).getTime(),end=Math.min(now,Math.max(cursor+3600000,monthEnd));
-  const from=iso(new Date(cursor)),to=iso(new Date(end)),ops=o.filter(z=>z.d>from&&z.d<=to);let flow=0,weighted=0;const duration=Math.max(1,end-cursor);
-  for(const z of ops){const amount=z.k==='c'?tot(z):z.k==='v'?-tot(z):z.k==='d'?-z.m:0;flow+=amount;const date=+new Date(z.d+'T12:00:00'),weight=Math.max(0,Math.min(1,(end-date)/duration));weighted+=amount*weight}
-  const begin=val(cursor).v,finish=val(end).v,den=begin+weighted;
-  if(den>0&&Number.isFinite(finish)){const r=(finish-begin-flow)/den;if(Number.isFinite(r)&&r>-1)linked*=1+r;periods++}
-  cursor=end+1;
- }
- if(!periods)return null;const total=linked-1,days=(now-start)/864e5,annual=days>0&&linked>0?Math.pow(linked,365.25/days)-1:null;return{total,annual,periods};
-}
-function rendimientoAvanzado(o){
- const {h}=calc(o),current=Object.entries(h).reduce((sum,[t,x])=>sum+Math.max(0,x.q)*pq(t,o).p,0),irr=calcularXirr(o,current),twr=calcularTWR(o),xirrText=irr==null?'No calculable':pc(irr*100),twrText=twr?pc(twr.total*100):'No calculable';
- return `<div class="card" style="margin-top:12px"><div class="hd"><div><h2>Rentabilidad avanzada</h2><p class="sm">Dos formas complementarias de medir el resultado de tus inversiones.</p></div><span class="pill-note">Cálculo sobre operaciones registradas</span></div><div class="kpi-grid"><div class="kpi"><div class="sm">XIRR · rentabilidad anualizada</div><div class="big ${irr==null?'':cl(irr)}">${xirrText}</div><p class="metric-note">Considera las fechas y los importes de compras, ventas, dividendos y valor actual estimado.</p></div><div class="kpi"><div class="sm">TWR aproximado · acumulado</div><div class="big ${twr?cl(twr.total):''}">${twrText}</div><p class="metric-note">Enlaza rendimientos mensuales ajustados por flujos de capital con una aproximación de Dietz.</p></div><div class="kpi"><div class="sm">TWR aproximado · anualizado</div><div class="big ${twr&&twr.annual!=null?cl(twr.annual):''}">${twr&&twr.annual!=null?pc(twr.annual*100):'No calculable'}</div><p class="metric-note">Períodos mensuales procesados: ${twr?twr.periods:0}.</p></div></div><p class="metric-note" style="margin-top:10px">Importante: XIRR es una estimación basada en los flujos que cargaste y en el valor actual de las tenencias; el TWR es aproximado porque el historial puede contener precios manuales o interpolados, y la app no registra un saldo de efectivo independiente. No reemplaza el extracto ni el cálculo oficial del intermediario.</p></div>`;
-}
-
 let benchCache=null,benchBusy=false;
 async function cargarBench(){
  if(!S||locked||tab!=='a'||benchBusy)return;
@@ -387,7 +324,7 @@ async function cargarBench(){
  if(benchCache&&Date.now()-benchCache.at<600000){pintarBench(benchCache.data);return}
  benchBusy=true;if(st)st.textContent='Obteniendo precios…';
  try{
-  const defs=[['SPY','S&P 500'],['QQQ','Nasdaq 100'],['ARGT','Argentina'],['%5EMERV','Merval'],['DIA','Dow Jones']];
+  const defs=[['SPY','S&P 500'],['QQQ','Nasdaq 100'],['ARGT','Argentina']];
   const data=await Promise.all(defs.map(async([t,n])=>{try{const raw=await gj('https://query1.finance.yahoo.com/v8/finance/chart/'+t+'?range=1y&interval=1d'),res=raw.chart&&raw.chart.result&&raw.chart.result[0];if(!res)return{n,err:'Sin serie histórica'};const closes=res.indicators.quote[0].close,a=res.timestamp.map((ts,i)=>[ts*1000,closes[i]]).filter(z=>z[1]!=null);if(a.length<2)return{n,err:'Sin serie histórica'};const days=S.per==='A'?365:S.per==='M'?30:S.per==='S'?7:1,cut=Date.now()-days*864e5,old=a.find(z=>z[0]>=cut)||a[0],last=a[a.length-1];return{n,p:(last[1]/old[1]-1)*100}}catch(e){return{n,err:'No disponible'}}}));
   benchCache={at:Date.now(),data};pintarBench(data);
  }catch(e){if(el)el.textContent='No se pudieron consultar los índices en este momento.'}
@@ -398,25 +335,18 @@ function pintarBench(data){
  const own=perf(P().ops).p;
  el.innerHTML=`<div class="kpi-grid"><div class="kpi"><div class="sm">Tu cartera · ${PL[S.per]}</div><div class="big ${cl(own)}">${pc(own)}</div><div class="sm">Rendimiento estimado</div></div>${data.map(x=>`<div class="kpi"><div class="sm">${esc(x.n)}</div><div class="big ${x.err?'':cl(x.p)}">${x.err?'—':pc(x.p)}</div><div class="sm">${x.err||'Variación de precio'}</div></div>`).join('')}</div>`;
 }
-function mesesHasta(fecha){const d=new Date(fecha+'T12:00:00'),n=new Date();return Math.max(1,(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth())}
-function aporteNecesario(actual,target,months,annualRate){if(months<=0)return Math.max(0,target-actual);const r=Math.pow(1+annualRate/100,1/12)-1,f=Math.pow(1+r,months);return r===0?Math.max(0,(target-actual)/months):Math.max(0,(target-actual*f)*r/(f-1))}
-function estimarMeses(actual,target,monthly,annualRate){if(actual>=target)return 0;if(monthly<=0)return null;const r=Math.pow(1+annualRate/100,1/12)-1;let v=actual;for(let i=1;i<=1200;i++){v=v*(1+r)+monthly;if(v>=target)return i}return null}
 function objetivos(){
- const h=calc(P().ops).h;let value=0;for(const t in h){const q=pq(t,P().ops);value+=Math.max(0,h[t].q)*q.p}
+ const total=calc(P().ops).h;let value=0;for(const t in total){const q=pq(t,P().ops);value+=Math.max(0,total[t].q)*q.p}
  const list=S.goals.filter(g=>!g.portfolio||g.portfolio===S.a);
- return `<div class="hd"><div><h2>Objetivos financieros</h2><p class="sm">Seguí el avance y calculá qué esfuerzo mensual podría llevarte a cada meta.</p></div><button class="pri" onclick="metaModal()">+ Nuevo objetivo</button></div>
- ${list.length?`<div class="feature-grid">${list.map(g=>{const pct=g.target>0?Math.min(100,value/g.target*100):0,remaining=Math.max(0,g.target-value),rate=Number.isFinite(+g.rate)?+g.rate:0,months=g.date?mesesHasta(g.date):0,needed=g.date?aporteNecesario(value,g.target,months,rate):null,eta=g.monthly>0?estimarMeses(value,g.target,g.monthly,rate):null,etaDate=eta!=null?new Date(new Date().getFullYear(),new Date().getMonth()+eta,1):null,late=g.date&&new Date(g.date+'T23:59:59')<new Date()&&value<g.target;
-  let plan=g.target<=value?'Objetivo alcanzado.':g.date?(late?'La fecha objetivo ya pasó.':months===0?'La fecha objetivo es este mes.':`Aporte mensual estimado necesario: <b>${mo(needed)}</b>.`):(g.monthly>0?`Con un aporte de <b>${mo(g.monthly)} por mes</b>, llegarías en aproximadamente ${eta==null?'más de 100 años':eta+' meses'}${etaDate?' ('+MES[etaDate.getMonth()]+' '+etaDate.getFullYear()+')':''}.`:'Agregá una fecha o un aporte mensual para estimar el camino.');
-  return `<div class="card"><div class="hd"><div><h2>${esc(g.name)}</h2><span class="pill-note">Rendimiento supuesto: ${nf(rate,1)}% anual</span></div><button onclick="borrarMeta('${g.id}')">Eliminar</button></div><div class="big">${mo(value)} <span class="sm">/ ${mo(g.target)}</span></div><div class="goal-track"><span style="width:${pct}%"></span></div><div class="sm">${nf(pct,1)}% alcanzado · Restan ${mo(remaining)}</div><div class="notice"><b>${plan}</b>${g.date?`<p class="sm">Fecha deseada: ${fd2(g.date)}${!late&&months>0?' · '+months+' meses restantes':''}</p>`:''}</div>${g.monthly>0?`<p class="sm">Aporte mensual configurado: ${mo(g.monthly)}</p>`:''}<p class="sm">${esc(g.note||'')}</p></div>`}).join('')}</div>`:'<div class="card"><p class="sm">Todavía no creaste objetivos. Podés definir una meta, una fecha deseada y un aporte mensual para estimar cómo alcanzarla.</p></div>'}
- <div class="notice"><b>Cómo se calculan las proyecciones</b><p class="sm">El avance se compara con el valor de mercado estimado de las tenencias del portafolio seleccionado. Los aportes necesarios y la fecha estimada suponen una rentabilidad anual constante que vos indicás, aportes al final de cada mes y no contemplan inflación, impuestos ni comisiones futuras. Son simulaciones, no garantías.</p></div>`;
+ return `<div class="hd"><div><h2>Objetivos financieros</h2><p class="sm">Metas personales separadas del cálculo real de tu cartera.</p></div><button class="pri" onclick="metaModal()">+ Nuevo objetivo</button></div>
+ ${list.length?`<div class="feature-grid">${list.map(g=>{const pct=g.target>0?Math.min(100,value/g.target*100):0;return `<div class="card"><div class="hd"><h2>${esc(g.name)}</h2><button onclick="borrarMeta('${g.id}')">Eliminar</button></div><div class="big">${mo(value)} <span class="sm">/ ${mo(g.target)}</span></div><div class="goal-track"><span style="width:${pct}%"></span></div><div class="sm">${nf(pct,1)}% alcanzado · Meta: ${g.date?fd2(g.date):'Sin fecha'}</div><p class="sm">${esc(g.note||'')}</p></div>`}).join('')}</div>`:'<div class="card"><p class="sm">Todavía no creaste objetivos. Podés definir una meta de patrimonio y seguir su avance desde esta pantalla.</p></div>'}
+ <div class="notice"><b>Cómo se mide el avance</b><p class="sm">Se compara el valor actual de las tenencias del portafolio seleccionado con el monto objetivo. El efectivo fuera de la cartera y los aportes futuros no se incluyen automáticamente.</p></div>`;
 }
 function metaModal(){
- abrir(`<h2>Nuevo objetivo</h2><p class="sm">Podés guardar una fecha deseada, un aporte mensual o ambos. La rentabilidad es un supuesto editable, no una predicción.</p><div class="fg"><label class="w">Nombre<input id="gn" maxlength="60" placeholder="Ej. Alcanzar USD 10.000"></label><label class="w">Monto objetivo (en ${S.cur})<input id="gt" inputmode="decimal" placeholder="1000000"></label><label>Fecha deseada (opcional)<input id="gd" type="date"></label><label>Rendimiento anual supuesto (%)<input id="gr" type="number" min="-99" max="100" step="0.5" value="5"></label><label class="w">Aporte mensual previsto (en ${S.cur}, opcional)<input id="gmth" inputmode="decimal" placeholder="Ej. 50000"></label><label class="w">Nota<input id="gno" maxlength="140" placeholder="Opcional"></label></div><div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="guardarMeta()">Guardar objetivo</button></div>`);
+ abrir(`<h2>Nuevo objetivo</h2><div class="fg"><label class="w">Nombre<input id="gn" maxlength="60" placeholder="Ej. Ahorrar para un viaje"></label><label class="w">Monto objetivo (en ${S.cur})<input id="gt" inputmode="decimal" placeholder="1000000"></label><label class="w">Fecha deseada<input id="gd" type="date"></label><label class="w">Nota<input id="gno" maxlength="140" placeholder="Opcional"></label></div><div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="guardarMeta()">Guardar objetivo</button></div>`);
 }
-function guardarMeta(){const fx=S.cur==='USD'&&S.ccl?S.ccl:1,target=num(E('gt').value)*fx,monthly=num(E('gmth').value)*fx,rate=+E('gr').value,date=E('gd').value;if(!E('gn').value.trim())return E('er').textContent='Poné un nombre para el objetivo.';if(target<=0)return E('er').textContent='El monto debe ser mayor que cero.';if(!Number.isFinite(rate)||rate<=-100||rate>100)return E('er').textContent='El rendimiento debe estar entre -99% y 100%.';if(date&&date<hoy())return E('er').textContent='La fecha deseada no puede estar en el pasado.';S.goals.push({id:'g'+Date.now(),name:E('gn').value.trim(),target,date,note:E('gno').value.trim(),portfolio:S.a,rate,monthly});save();cerrar();render()}
+function guardarMeta(){const target=num(E('gt').value)*(S.cur==='USD'&&S.ccl?S.ccl:1);if(!E('gn').value.trim())return E('er').textContent='Poné un nombre para el objetivo.';if(target<=0)return E('er').textContent='El monto debe ser mayor que cero.';S.goals.push({id:'g'+Date.now(),name:E('gn').value.trim(),target,date:E('gd').value,note:E('gno').value.trim(),portfolio:S.a});save();cerrar();render()}
 function borrarMeta(id){S.goals=S.goals.filter(g=>g.id!==id);save();render()}
-
-
 
 function diario(){
  const entries=S.journal.filter(x=>!x.portfolio||x.portfolio===S.a).sort((a,b)=>b.date.localeCompare(a.date));
@@ -431,51 +361,35 @@ function guardarNota(){if(!E('jn').value.trim()||!E('jb').value.trim())return E(
 function borrarNota(id){S.journal=S.journal.filter(x=>x.id!==id);save();render()}
 
 function simularModal(){
- abrir(`<h2>Simulador de inversión · Tres escenarios</h2><p class="sm">Compará resultados hipotéticos con distintas tasas de rendimiento e inflación. No modifica tu cartera ni registra operaciones.</p><div class="fg"><label>Capital inicial (${S.cur})<input id="si" inputmode="decimal" value="0"></label><label>Aporte mensual (${S.cur})<input id="sa" inputmode="decimal" value="50000"></label><label>Plazo en años<input id="sy" type="number" min="1" max="50" value="10"></label><label>Inflación anual supuesta (%)<input id="sinf" type="number" min="-99" max="100" step="0.5" value="3"></label><label>Escenario pesimista (%)<input id="srP" type="number" min="-99" max="100" step="0.5" value="-2"></label><label>Escenario moderado (%)<input id="srB" type="number" min="-99" max="100" step="0.5" value="6"></label><label class="w">Escenario optimista (%)<input id="srO" type="number" min="-99" max="100" step="0.5" value="12"></label></div><div id="simResult" class="notice"><span class="sm">Completá los datos y calculá los tres escenarios.</span></div><div class="ft"><button onclick="cerrar()">Cerrar</button><button class="pri" onclick="calcularSim()">Comparar escenarios</button></div>`);
+ abrir(`<h2>Simulador de aportes</h2><p class="sm">Escenario hipotético: no modifica tus tenencias ni registra operaciones.</p><div class="fg"><label class="w">Capital inicial (${S.cur})<input id="si" inputmode="decimal" value="0"></label><label class="w">Aporte mensual (${S.cur})<input id="sa" inputmode="decimal" value="50000"></label><label>Plazo en años<input id="sy" type="number" min="1" max="50" value="10"></label><label>Rendimiento anual supuesto (%)<input id="sr" type="number" min="-99" max="100" step=".5" value="8"></label></div><div id="simResult" class="notice"><span class="sm">Completá los datos y calculá el escenario.</span></div><div class="ft"><button onclick="cerrar()">Cerrar</button><button class="pri" onclick="calcularSim()">Calcular escenario</button></div>`);
 }
 function calcularSim(){
- const initial=num(E('si').value),contrib=num(E('sa').value),years=+E('sy').value,infl=+E('sinf').value,rates=[['Pesimista',+E('srP').value],['Moderado',+E('srB').value],['Optimista',+E('srO').value]];
- if(initial<0||contrib<0||!Number.isInteger(years)||years<1||years>50||!Number.isFinite(infl)||infl<=-100||infl>100||rates.some(x=>!Number.isFinite(x[1])||x[1]<=-100||x[1]>100))return E('simResult').textContent='Revisá los importes, el plazo y las tasas. Las tasas deben estar entre -99% y 100%.';
- const n=years*12,paid=initial+contrib*n,results=rates.map(([name,rate])=>{const r=Math.pow(1+rate/100,1/12)-1;let balance=initial,series=[balance];for(let i=1;i<=n;i++){balance=balance*(1+r)+contrib;if(i%12===0||i===n)series.push(balance)}return{name,rate,balance,real:balance/Math.pow(1+infl/100,years),gain:balance-paid,series}});
- const max=Math.max(1,...results.flatMap(x=>x.series)),W=720,H=205,L=12,R=12,T=12,B=25,X=i=>L+i*(W-L-R)/years,Y=v=>T+(1-v/max)*(H-T-B),colors=['var(--dn)','var(--ac)','var(--up)'];
- const paths=results.map((x,i)=>`<path d="${x.series.map((v,j)=>(j?'L':'M')+X(j).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')}" fill="none" stroke="${colors[i]}" stroke-width="2.6"><title>${x.name}</title></path>`).join('');
- const rows=results.map((x,i)=>`<tr><td><b>${x.name}</b><small>${nf(x.rate,1)}% anual</small></td><td>${mo(x.balance)}</td><td>${mo(x.real)}</td><td class="${cl(x.gain)}">${mo(x.gain)}</td></tr>`).join('');
- E('simResult').innerHTML=`<div class="hd"><div><b>Resultados al cabo de ${years} años</b><p class="sm">Aportes acumulados: ${mo(paid)} · Inflación supuesta: ${nf(infl,1)}% anual</p></div></div><div class="sc"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:460px">${paths}<text x="${L}" y="${H-6}" fill="var(--mu)" font-size="10">Año 0</text><text x="${W-R}" y="${H-6}" text-anchor="end" fill="var(--mu)" font-size="10">Año ${years}</text></svg></div><div class="sim-legend">${results.map((x,i)=>`<span><i style="background:${colors[i]}"></i>${x.name}</span>`).join('')}</div><div class="sc" style="margin-top:12px"><table class="small-table"><thead><tr><th>Escenario</th><th>Valor final nominal</th><th>Valor real estimado</th><th>Rendimiento vs. aportes</th></tr></thead><tbody>${rows}</tbody></table></div><p class="metric-note" style="margin-top:10px">El valor real descuenta la inflación supuesta del valor final nominal. Cada escenario mantiene una tasa constante y aportes al final de cada mes; la realidad tiene volatilidad, impuestos, comisiones y cambios de inflación y tipo de cambio. No es una predicción ni una recomendación de inversión.</p>`;
-}
-function alertaCampos(){
- const r=E('ar').value,ticker=!['totalAbove','totalBelow'].includes(r),price=['priceAbove','priceBelow','totalAbove','totalBelow'].includes(r),labels={priceAbove:'Precio objetivo ('+S.cur+')',priceBelow:'Precio objetivo ('+S.cur+')',dayUp:'Variación diaria mínima (%)',dayDown:'Variación diaria mínima (%)',weightAbove:'Peso máximo del activo (%)',totalAbove:'Valor total de cartera ('+S.cur+')',totalBelow:'Valor total de cartera ('+S.cur+')'};
- E('atWrap').style.display=ticker?'':'none';E('avCaption').textContent=labels[r]||'Umbral';E('av').placeholder=price?'Ej. 200':'Ej. 5';
-}
-function textoAlerta(a){
- const r=a.rule|| (a.kind==='below'?'priceBelow':'priceAbove'),n=price=>price?mo(a.value):pc(a.value),t=a.t||'Cartera';
- const m={priceAbove:`${t}: precio alcanzó ${n(true)}`,priceBelow:`${t}: precio cayó a ${n(true)}`,dayUp:`${t}: variación diaria llegó a ${n(false)}`,dayDown:`${t}: variación diaria cayó a -${nf(a.value,2)}%`,weightAbove:`${t}: peso en cartera superó ${n(false)}`,totalAbove:`La cartera superó ${n(true)}`,totalBelow:`La cartera cayó a ${n(true)}`};return m[r]||`${t}: alerta alcanzada`;
+ const initial=num(E('si').value),contrib=num(E('sa').value),years=+E('sy').value,rate=+E('sr').value;
+ if(initial<0||contrib<0||!Number.isFinite(years)||years<1||years>50||!Number.isFinite(rate)||rate<=-100||rate>100)return E('simResult').textContent='Revisá los valores ingresados.';
+ const r=Math.pow(1+rate/100,1/12)-1,n=years*12;let balance=initial;
+ for(let i=0;i<n;i++)balance=balance*(1+r)+contrib;
+ const paid=initial+contrib*n,fmt=v=>mo(v*(S.cur==='USD'&&S.ccl?S.ccl:1));
+ E('simResult').innerHTML=`<b>Valor final hipotético: ${fmt(balance)}</b><p class="sm">Aportes: ${fmt(paid)} · Resultado por rendimiento supuesto: ${fmt(balance-paid)}.</p><div class="sm">Supone aportes al final de cada mes y una tasa constante con capitalización mensual. No contempla impuestos, comisiones, inflación, variación cambiaria ni volatilidad. No es una predicción.</div>`;
 }
 function alertasModal(){
- const list=S.alerts.filter(a=>!a.portfolio||a.portfolio===S.a),label=a=>{const r=a.rule||(a.kind==='below'?'priceBelow':'priceAbove'),price=['priceAbove','priceBelow','totalAbove','totalBelow'].includes(r);return textoAlerta(a)+' · '+(a.hit?'Activada':'Pendiente')};
- abrir(`<h2>Alertas inteligentes</h2><p class="sm">Avisos que se revisan cuando la app actualiza cotizaciones o vuelve a renderizar. No generan notificaciones con la app cerrada.</p>
- <div class="fg"><label class="w">Tipo de alerta<select id="ar" onchange="alertaCampos()"><option value="priceAbove">Precio de un activo supere un nivel</option><option value="priceBelow">Precio de un activo caiga a un nivel</option><option value="dayUp">Suba diaria de un activo</option><option value="dayDown">Baja diaria de un activo</option><option value="weightAbove">Un activo supere un peso de la cartera</option><option value="totalAbove">Valor total de cartera supere un nivel</option><option value="totalBelow">Valor total de cartera caiga a un nivel</option></select></label><label id="atWrap">Ticker<input id="at" maxlength="14" placeholder="AAPL"></label><label class="w"><span id="avCaption">Precio objetivo (${S.cur})</span><input id="av" inputmode="decimal" placeholder="200"></label></div>
- <div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cerrar</button><button class="pri" onclick="guardarAlerta()">Crear alerta</button></div><div class="gold-line"></div>${list.length?list.map(a=>`<div class="li"><div><b>${esc(a.t||'Cartera')}</b><div class="sm">${esc(label(a))}</div></div><button onclick="borrarAlerta('${a.id}')">Eliminar</button></div>`).join(''):'<p class="sm">No configuraste alertas todavía.</p>'}`);
- alertaCampos();
+ const list=S.alerts.filter(a=>!a.portfolio||a.portfolio===S.a);
+ abrir(`<h2>Alertas de precios</h2><p class="sm">Avisos dentro de la app cuando una cotización actualizada alcanza el valor que definiste. No son notificaciones si la app está cerrada.</p>
+ <div class="fg"><label>Ticker<input id="at" maxlength="14" placeholder="AAPL"></label><label>Condición<select id="ak"><option value="above">Alcance o supere</option><option value="below">Caiga a</option></select></label><label class="w">Precio objetivo (${S.cur})<input id="av" inputmode="decimal" placeholder="200"></label></div>
+ <div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cerrar</button><button class="pri" onclick="guardarAlerta()">Crear alerta</button></div>
+ <div class="gold-line"></div>${list.length?list.map(a=>`<div class="li"><div><b>${esc(a.t)}</b><div class="sm">${a.kind==='above'?'Alcance o supere':'Caiga a'} ${mo(a.value)} · ${a.hit?'Activada':'Pendiente'}</div></div><button onclick="borrarAlerta('${a.id}')">Eliminar</button></div>`).join(''):'<p class="sm">No configuraste alertas todavía.</p>'}`);
 }
 function guardarAlerta(){
- const rule=E('ar').value,ticker=!['totalAbove','totalBelow'].includes(rule),raw=ticker?E('at').value.trim().toUpperCase():'',t=ticker?(/\.US$/.test(raw)?raw:rs(raw)):'',price=['priceAbove','priceBelow','totalAbove','totalBelow'].includes(rule),fx=price&&S.cur==='USD'&&S.ccl?S.ccl:1,value=num(E('av').value)*(price?fx:1);
- if(ticker&&!t)return E('er').textContent='Ingresá un ticker válido.';if(!Number.isFinite(value)||value<=0)return E('er').textContent='Ingresá un umbral mayor que cero.';
- S.alerts.push({id:'a'+Date.now(),t,rule,kind:rule==='priceBelow'?'below':'above',value,portfolio:S.a,hit:false});save();alertasModal();revisarAlertas();
+ const raw=E('at').value.trim().toUpperCase(),t=/\.US$/.test(raw)?raw:rs(raw),value=num(E('av').value)*(S.cur==='USD'&&S.ccl?S.ccl:1);
+ if(!t||value<=0)return E('er').textContent='Ingresá un ticker y un precio válido.';
+ S.alerts.push({id:'a'+Date.now(),t,kind:E('ak').value,value,portfolio:S.a,hit:false});save();alertasModal();revisarAlertas();
 }
 function borrarAlerta(id){S.alerts=S.alerts.filter(a=>a.id!==id);save();alertasModal()}
 function revisarAlertas(){
- if(!S||locked)return;const p=P(),{h}=calc(p.ops),positions={},total=Object.entries(h).reduce((sum,[t,x])=>{const q=pq(t,p.ops),v=Math.max(0,x.q)*q.p;positions[t]={q,v,price:q.p,prev:S.px[t]?.prev||0};return sum+v},0),fired=[];
- S.alerts.forEach(a=>{if(a.portfolio&&a.portfolio!==S.a)return;const rule=a.rule||(a.kind==='below'?'priceBelow':'priceAbove'),pos=positions[a.t],q=S.px[a.t];let hit=false;
-  if(rule==='priceAbove')hit=!!(q&&q.p>=a.value);else if(rule==='priceBelow')hit=!!(q&&q.p<=a.value);
-  else if(rule==='dayUp')hit=!!(q&&q.prev>0&&(q.p/q.prev-1)*100>=a.value);else if(rule==='dayDown')hit=!!(q&&q.prev>0&&(q.p/q.prev-1)*100<=-a.value);
-  else if(rule==='weightAbove')hit=!!(pos&&total>0&&pos.v/total*100>=a.value);else if(rule==='totalAbove')hit=total>=a.value;else if(rule==='totalBelow')hit=total>0&&total<=a.value;
-  if(hit&&!a.hit){a.hit=true;fired.push(a)}
- });
- if(fired.length){save();E('bn').innerHTML=`<div class="notice"><b>${fired.length===1?'Alerta activada':'Alertas activadas'}</b><p class="sm">${fired.map(a=>esc(textoAlerta(a))+'.').join('<br>')}</p><button onclick="alertasModal()">Ver alertas</button></div>`}
+ if(!S||locked)return;
+ const fired=[];
+ S.alerts.forEach(a=>{if(a.portfolio&&a.portfolio!==S.a)return;const q=S.px[a.t];if(!q||!q.p)return;const hit=a.kind==='above'?q.p>=a.value:q.p<=a.value;if(hit&&!a.hit){a.hit=true;fired.push(a)}});
+ if(fired.length){save();E('bn').innerHTML=`<div class="notice"><b>◆ ${fired.length===1?'Alerta de precio':'Alertas de precio'}</b><p class="sm">${fired.map(a=>`${esc(a.t)} alcanzó el nivel de ${mo(a.value)}.`).join('<br>')}</p><button onclick="alertasModal()">Ver alertas</button></div>`}
 }
-
-
-
 function informes(o,r){
  const now=new Date(),defaultMode='M';
  return `<div class="hd"><div><h2>Informes mensuales y anuales</h2><p class="sm">Resumen de operaciones, dividendos y rendimiento estimado del período.</p></div><div class="inline-actions no-print"><select id="reportMode" onchange="cambiarPeriodoInforme()"><option value="M">Mensual</option><option value="A">Anual</option></select><select id="reportPeriod" onchange="renderInforme()"></select><button onclick="window.print()">Imprimir / Guardar PDF</button></div></div><div id="reportBody" class="card"></div>`;
@@ -492,7 +406,7 @@ function renderInforme(){
  if(mode==='M'){const [y,m]=val.split('-').map(Number);start=new Date(y,m-1,1);end=new Date(y,m,0,23,59,59);label=MES[m-1]+' '+y}
  else{const y=+val;start=new Date(y,0,1);end=new Date(y,11,31,23,59,59);label='Año '+y}
  end=new Date(Math.min(end.getTime(),Date.now()));const a=iso(start),b=iso(end),list=o.filter(z=>z.d>=a&&z.d<=b),bu=list.filter(z=>z.k==='c').reduce((s,z)=>s+tot(z),0),se=list.filter(z=>z.k==='v').reduce((s,z)=>s+tot(z),0),dv=list.filter(z=>z.k==='d').reduce((s,z)=>s+z.m,0),res=list.filter(z=>z.k==='v').reduce((s,z)=>s+(calc(o).r[z.id]||0),0);
- const valFn=mk(o),before=valFn(start.getTime()),after=valFn(end.getTime()),gain=after.v-before.v-bu+se+dv,base=before.v+bu,pct=base?gain/base*100:0;
+ const valFn=mk(o),before=valFn(start.getTime()),after=valFn(end.getTime()),gain=after.v-before.v-bu+se,base=before.v+bu,pct=base?gain/base*100:0;
  const rows=list.slice().sort(srt).map(z=>`<tr><td>${fd2(z.d)}</td><td>${z.k==='c'?'Compra':z.k==='v'?'Venta':'Dividendo'}</td><td>${esc(z.t)}</td><td>${mo(tot(z))}</td></tr>`).join('');
  E('reportBody').innerHTML=`<div class="hd"><div><span class="pill-note">PATRIMONIO · INFORME</span><h2 style="margin-top:8px">${label}</h2><p class="sm">Portafolio: ${esc(P().name)} · Generado: ${new Date().toLocaleDateString('es-AR')}</p></div></div>
  <div class="kpi-grid"><div class="kpi"><div class="sm">Compras</div><div class="big">${mo(bu)}</div></div><div class="kpi"><div class="sm">Ventas</div><div class="big">${mo(se)}</div></div><div class="kpi"><div class="sm">Dividendos cobrados</div><div class="big">${mo(dv)}</div></div><div class="kpi"><div class="sm">Resultado realizado estimado</div><div class="big ${cl(res)}">${mo(res)}</div></div></div>
@@ -506,7 +420,7 @@ const mon=c=>{if(c==='USD'&&!S.ccl)return ccModal();S.cur=c;save();render()};
 const setCcl=v=>{const n=num(v);if(n>0){S.ccl=n;S.cclFijo=true}save();render()};
 const setPx=(t,v)=>{const n=num(v)*(S.cur==='USD'&&S.ccl?S.ccl:1);if(n>0){const q=S.px[t]||{h:[]};q.h=(q.h||[]).slice(-300);q.h.push([Date.now(),n]);q.p=n;q.d=Date.now();q.live=0;S.px[t]=q}save();render()};
 const borrar=id=>{P().ops=P().ops.filter(z=>z.id!==id);save();render()};
-const cerrar=()=>E('ov').classList.remove('on'),abrir=(h,wide=false)=>{E('md').classList.toggle('wide',!!wide);E('md').innerHTML=h;E('ov').classList.add('on')};
+const cerrar=()=>E('ov').classList.remove('on'),abrir=h=>{E('md').innerHTML=h;E('ov').classList.add('on')};
 function twice(el,f){if(el.dataset.c)return f();const t=el.textContent;el.dataset.c=1;el.textContent='¿Seguro?';setTimeout(()=>{el.dataset.c='';el.textContent=t},2500)}
 function ccModal(){abrir(`<h2>Dólar CCL</h2><p class="sm">Para ver tus valores en dólares, ingresá cuántos pesos vale hoy un dólar CCL. Los dólares se calculan dividiendo los pesos por ese valor.</p><input id="cc" inputmode="decimal" placeholder="Pesos por dólar"><div class="err" id="er"></div><div class="ft"><button onclick="cerrar()">Cancelar</button><button class="pri" onclick="okCc()">Ver en USD</button></div>`)}
 function okCc(){const n=num(E('cc').value);if(n<=0)return E('er').textContent='Ingresá un valor mayor a 0.';S.ccl=n;S.cur='USD';save();cerrar();render()}
@@ -580,8 +494,8 @@ function limpia(x){
 function extras(x){
  const l=v=>(Array.isArray(v)?v:[]).filter(o=>o&&typeof o==='object').slice(-2000),
   str=(v,n)=>String(v||'').slice(0,n),fec=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'',ids=o=>({id:cid(o.id),portfolio:cid(o.portfolio)});
- return{goals:l(x.goals).map(g=>({...ids(g),name:str(g.name,60),target:fin(g.target),date:fec(g.date),note:str(g.note,140),rate:Math.max(-99,Math.min(100,fin(g.rate))),monthly:Math.max(0,fin(g.monthly))})),
-  alerts:l(x.alerts).map(a=>({...ids(a),t:str(a.t,14),kind:a.kind==='below'?'below':'above',rule:['priceAbove','priceBelow','dayUp','dayDown','weightAbove','totalAbove','totalBelow'].includes(a.rule)?a.rule:(a.kind==='below'?'priceBelow':'priceAbove'),value:fin(a.value),hit:!!a.hit})),
+ return{goals:l(x.goals).map(g=>({...ids(g),name:str(g.name,60),target:fin(g.target),date:fec(g.date),note:str(g.note,140)})),
+  alerts:l(x.alerts).map(a=>({...ids(a),t:str(a.t,14),kind:a.kind==='below'?'below':'above',value:fin(a.value),hit:!!a.hit})),
   journal:l(x.journal).map(j=>({...ids(j),title:str(j.title,200),date:fec(j.date),ticker:str(j.ticker,14),body:str(j.body,20000)}))}}
 
 /* ---------- Intentos fallidos: espera creciente (frena la prueba de contraseñas a mano) ---------- */
@@ -822,89 +736,5 @@ function repIcs(){const{h}=calc(P().ops),hs=Object.entries(h).filter(([,x])=>x.q
 setInterval(()=>actualizar(),6e4);addEventListener('online',()=>actualizar(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizar()});
 boot();
 </script>
-<script>
-(()=>{
-const NW={ef:'Efectivo',bk:'Cuentas bancarias',pf:'Plazos fijos',pr:'Propiedades',ve:'Vehículos',db:'Deudas y obligaciones'};
-const txt=(v,n)=>String(v||'').slice(0,n),arr=v=>Array.isArray(v)?v.filter(Boolean).slice(0,500):[],tk=v=>txt(v,14).replace(/[^A-Z0-9.]/g,''),day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
-const map=(o,re)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>re.test(k)).map(([k,v])=>[k,fin(v)]));
-const ex0=extras;extras=x=>{const m=x.mas||{};return{...ex0(x),mas:{ot:map(m.ot,/^[A-Z0-9.]{1,14}$/),nh:map(m.nh,/^\d{4}-\d{2}$/),
- wl:arr(m.wl).map(w=>({t:tk(w.t),o:fin(w.o),p:fin(w.p),h:w.h?1:0})),nw:arr(m.nw).map(a=>({k:NW[a.k]?a.k:'ef',n:txt(a.n,60),v:fin(a.v),u:a.u==='USD'?'USD':'ARS',r:fin(a.r),i:day(a.i),f:day(a.f)}))}}};
-const M=()=>S.mas||(S.mas=extras({}).mas),card=(h,b)=>`<div class="card" style="margin-top:14px;overflow-x:auto"><h2>${h}</h2>${b}</div>`;
-const tbl=(h,r)=>r.length?`<table style="width:100%"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(f=>`<tr>${f.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<p class="sm">Todavía no hay datos.</p>';
-const inp=(id,ph,t='text')=>`<input id="${id}" type="${t}" placeholder="${ph}" aria-label="${ph}" style="max-width:180px;margin:0 6px 6px 0">`;
-const btn=(t,f)=>`<button class="x" onclick="${f}">${t}</button>`,done=()=>{save();render()},fx=()=>S.cur==='USD'&&S.ccl?S.ccl:1;
-const state=o=>{const{h,r}=calc(o),hs=Object.entries(h).filter(([,x])=>x.q>0).map(([t,x])=>({t,x,v:x.q*(pq(t,o).p||x.c/x.q)}));return{h,r,hs,V:hs.reduce((s,e)=>s+e.v,0)}};
-const sum=(a,f)=>a.reduce((s,z)=>s+f(z),0),group=(a,f)=>{const g={};a.forEach(z=>g[f(z)]=(g[f(z)]||0)+z.m);return Object.entries(g).sort()};
-
-const row=(a,b,c='')=>`<div style="border-top:1px solid var(--bd);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${a}</b><span>${b}</span></div>${c}</div>`;
-const bar=p=>`<div style="height:6px;border-radius:3px;background:var(--card2);margin:6px 0"><div style="height:6px;border-radius:3px;background:var(--ac);width:${Math.max(0,Math.min(100,p))}%"></div></div>`;
-const field=(l,h)=>`<label>${l}${h}</label>`;
-
-function dist(o){const{hs,V}=state(o),ob=M().ot,total=sum(hs,e=>ob[e.t]||0);
- return card('Distribución de mi portafolio',`<p class="sm">Escribí el porcentaje objetivo de cada activo. Asignado: ${nf(total)}% de 100%.</p>`+hs.map(e=>{const r=V?e.v/V*100:0,has=ob[e.t]>0,d=(ob[e.t]||0)*V/100-e.v,price=e.v/e.x.q,q=Math.floor(Math.abs(d)/price);
- const say=!has?'<span class="sm">Sin objetivo</span>':Math.abs(ob[e.t]-r)<=1||!q?'<span class="up">Está bien</span>':`<span class="${d>0?'up':'dn'}">${d>0?'Comprar':'Vender'} ${nf(q)} (≈ ${mo(q*price)})</span>`;
- return row(esc(e.t),say,bar(r)+`<div class="sm">Hoy ${nf(r,1)}% (${mo(e.v)}) · Objetivo <input id="ob_${esc(e.t)}" inputmode="decimal" value="${has?nf(ob[e.t]):''}" aria-label="Objetivo de ${esc(e.t)}" style="width:70px" onchange="mx.ob('${esc(e.t)}',this.value)"> %</div>`)}).join('')+'<p class="sm">“Está bien” significa a 1 punto o menos del objetivo. Las cantidades se calculan sobre el valor actual de la cartera, sin comisiones.</p>')}
-
-function watch(){const perm=window.Notification&&Notification.permission;
- return card('Agregar a seguimiento',`<div class="fg">${field('Activo (ticker)','<input id="wt" list="tk" placeholder="AAPL, MELI, GGAL…" autocomplete="off" oninput="ysb(this.value)">')}${field('Mercado','<select id="wm"><option value="">Argentina (BYMA)</option><option value=".US">EE.UU.</option></select>')}${field('Precio objetivo ('+S.cur+')','<input id="wo" inputmode="decimal">')}</div><p><button class="pri" onclick="mx.wa()">Agregar</button> ${perm==='default'?btn('Activar notificaciones','mx.np()'):''}</p><p class="sm">${perm==='denied'?'Las notificaciones están bloqueadas en tu navegador. ':''}Los avisos llegan mientras la app está abierta y desbloqueada.</p>`)
- +card('Mi lista',M().wl.map((w,i)=>{const d=w.p-w.o;return row(esc(w.t)+` <span class="sm">${esc((TK[base(w.t)]||{}).n||'')}</span>`,w.p?mo(w.p):'Sin cotización',`<div class="sm">Objetivo ${mo(w.o)}</div><div>${!w.p?'':d<=0?'<span class="up">Llegó a tu precio objetivo</span>':`Falta que baje ${nf(d/w.p*100)}% (${mo(d)})`}</div>${w.p?bar(w.o/w.p*100):''}${btn('Cambiar objetivo',`mx.wc(${i})`)} ${btn('Quitar',`mx.del('wl',${i})`)}`)}).join('')||'<p class="sm">Todavía no seguís ningún activo.</p>')+(M().wl.length?btn('Actualizar precios','mx.wq()'):'')}
-
-const rate=a=>a.u==='USD'?S.ccl:1;
-const days=(a,b)=>Math.max(0,Math.round((new Date(b)-new Date(a))/864e5));
-const gain=(a,to)=>a.k==='pf'&&a.r&&a.i?a.v*a.r/100*days(a.i,a.f&&a.f<to?a.f:to)/365:0;
-const val=a=>(a.v+gain(a,hoy()))*rate(a);
-function patr(o){const inv=state(o).V,l=M().nw,cat={Inversiones:inv};l.filter(a=>a.k!=='db').forEach(a=>cat[NW[a.k]]=(cat[NW[a.k]]||0)+val(a));
- const A=sum(Object.values(cat),v=>v),D=sum(l.filter(a=>a.k==='db'),val),N=A-D,h=M().nh,ym=hoy().slice(0,7);
- if(l.length&&h[ym]!==Math.round(N)){h[ym]=Math.round(N);save()}
- const prev=Object.keys(h).filter(k=>k<ym).sort().pop();
- return card('Patrimonio neto',`<div class="big">${mo(N)}</div><p class="sm">Activos ${mo(A)} · Deudas ${mo(D)} · Endeudamiento ${nf(A?D/A*100:0,1)}%</p>${prev?`<p class="${cl(N-h[prev])}">${mo(N-h[prev])} respecto de ${prev}</p>`:''}`)
- +card('En qué está tu patrimonio',Object.entries(cat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>row(k,`${mo(v)} <span class="sm">${nf(A?v/A*100:0,1)}%</span>`,bar(A?v/A*100:0))).join(''))
- +card('Detalle',Object.entries(NW).map(([k,n])=>{const it=l.map((a,i)=>[a,i]).filter(([a])=>a.k===k);return it.length?`<h3>${n}: ${mo(sum(it,([a])=>val(a)))}</h3>`+it.map(([a,i])=>row(esc(a.n||n),mo(val(a)),`<div class="sm">${a.u} <input id="nv_${i}" inputmode="decimal" value="${nf(a.v)}" aria-label="Actualizar valor" style="width:130px" onchange="mx.nu(${i},this.value)"> ${btn('Quitar',`mx.del('nw',${i})`)}</div>${a.k==='pf'&&a.r?`<div class="sm">TNA ${nf(a.r)}% · ganado ${nf(gain(a,hoy()))} ${a.u}${a.f?` · al vencimiento ${nf(a.v+gain(a,a.f))} ${a.u} · ${a.f<=hoy()?'vencido':'faltan '+days(hoy(),a.f)+' días'}`:''}</div>`:''}`)).join(''):''}).join('')||'<p class="sm">Agregá tu primer activo o deuda.</p>')
- +card('Agregar',`<div class="fg">${field('Categoría',`<select id="nk">${Object.entries(NW).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select>`)}${field('Nombre','<input id="nn">')}${field('Valor o capital','<input id="nv" inputmode="decimal">')}${field('Moneda','<select id="nc"><option>ARS</option><option>USD</option></select>')}${field('TNA % (plazo fijo)','<input id="nr" inputmode="decimal">')}${field('Inicio (plazo fijo)','<input id="ni" type="date">')}${field('Vencimiento (plazo fijo)','<input id="nf" type="date">')}</div><p><button class="pri" onclick="mx.na()">Agregar</button></p><div class="err" id="ne"></div>`)}
-
-function serie(o){const real=o.filter(z=>z.k!=='d').sort(srt);if(!real.length)return[];const val=mk(o),out=[],n=new Date();let d=new Date(real[0].d+'T12:00');d=new Date(d.getFullYear(),d.getMonth()+1,0,12);
- for(;;){const last=d>=n,t=last?n:d,s=iso(t),{v,c}=val(+t);out.push({s,v,c,g:v-c,dv:sum(o.filter(z=>z.k==='d'&&z.d<=s),z=>z.m)});if(last)return out;d=new Date(d.getFullYear(),d.getMonth()+2,0,12)}}
-
-function hitos(o){const s=serie(o),ccl=S.ccl,l=[];const z=s[s.length-1]||{v:0,c:0,g:0,dv:0};const add=(n,f,falta)=>{const p=s.find(f);l.push([n,p?'<span class="up">Logrado</span>':'Pendiente',p?fd2(p.s):'',p?'-':falta()])};
- if(ccl)[1000,5000,10000].forEach(u=>add('USD '+nf(u),p=>p.v/ccl>=u,()=>mo(u*ccl-z.v)));
- add('Duplicar tu patrimonio',p=>s[0].v>0&&p.v>=2*s[0].v,()=>s[0]?mo(2*s[0].v-z.v):'-');[10,25,50,100].forEach(r=>add('Rendimiento '+r+'%',p=>p.c>0&&(p.g+p.dv)/p.c*100>=r,()=>z.c?`${nf(r-(z.g+z.dv)/z.c*100,1)} puntos (${mo(r*z.c/100-z.g-z.dv)})`:'-'));
- return card('Hitos patrimoniales',tbl(['Hito','Estado','Fecha','Cuánto falta'],l)+`<p class="sm">Fechas aproximadas por cierre de mes${ccl?', con el CCL actual':'. Cargá el CCL para ver los hitos en dólares'}.</p>`)}
-
-let F={t:'',k:'',a:'',b:''},msg='',ed=null;const KN={c:'Compra',v:'Venta',d:'Dividendo'};
-const rows=()=>tbl(['Fecha','Tipo','Activo','Cantidad','Total',''],P().ops.filter(z=>z.t.includes(F.t)&&(!F.k||(F.k==='cv'?z.k!=='d':z.k===F.k))&&(!F.a||z.d>=F.a)&&(!F.b||z.d<=F.b)).sort(srt).reverse().map(z=>[fd2(z.d),KN[z.k],esc(z.t),z.k==='d'?'-':nf(z.q,4),mo(tot(z)),btn('Editar',`mx.ed(${z.id})`)]));
-const hist=()=>{const f=(k,h)=>h.replace('<input',`<input value="${esc(F[k])}" oninput="mx.f('${k}',this.value)"`);
- return card('Buscar y editar operaciones',(msg?`<p>${msg}</p>`:'')+f('t',inp('ht','Activo'))+`<select aria-label="Tipo" onchange="mx.f('k',this.value)">${[['','Todas'],['cv','Compras y ventas'],['c','Compras'],['v','Ventas'],['d','Dividendos']].map(([v,n])=>`<option value="${v}"${F.k===v?' selected':''}>${n}</option>`).join('')}</select> `+f('a',inp('ha','Desde','date'))+f('b',inp('hb','Hasta','date'))+`<div id="hr">${rows()}</div>`)};
-
-const g0=guardarOp;guardarOp=()=>{if(ed==null)return g0();const p=P(),old=p.ops,z=old.find(x=>x.id===ed);if(!z){ed=null;return g0()}
- const a=calc(old);p.ops=old.filter(x=>x.id!==ed);const n=p.ops.length,px=JSON.stringify(S.px);g0();
- if(P().ops.length===n){p.ops=old;return}
- const nuevo=P().ops[n],b=calc(P().ops);if(b.bad){p.ops=old;S.px=JSON.parse(px);done();msg='No se guardó: el cambio dejaría ventas mayores a la tenencia.';ed=null;return render()}
- const d=c=>{const x=c.h[nuevo.t];return`PPC ${x&&x.q?mo(x.c/x.q):'-'}, resultado por ventas ${mo(sum(Object.entries(c.r),([,v])=>v))}`};msg=`${esc(nuevo.t)} antes: ${d(a)}. Ahora: ${d(b)}.`;ed=null;done()};
-const c0=cerrar;cerrar=()=>{c0()};const o0=opModal;opModal=t=>{ed=null;o0(t)};
-
-const toast=m=>{const d=document.createElement('div');d.className='card';d.setAttribute('role','alert');d.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;z-index:99;border:1px solid var(--ac)';d.textContent=m;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000)};
-const notify=w=>{const body=`${w.t} llegó a ${mo(w.p)} (objetivo ${mo(w.o)})`,op={body,icon:'./icon.jpg'};toast(body);
- if(window.Notification&&Notification.permission==='granted')navigator.serviceWorker.getRegistration().then(r=>r?r.showNotification('Portafolio',op):new Notification('Portafolio',op)).catch(()=>{})};
-const clear=(...i)=>i.forEach(x=>E(x).value='');
-window.mx={ob:(t,v)=>{M().ot[t]=Math.max(0,Math.min(100,num(v)||0));done()},del:(k,i)=>{M()[k].splice(i,1);done()},
- np:()=>Notification.requestPermission().then(()=>render()),
- wa:()=>{const b=rs(E('wt').value),p=num(E('wo').value)*fx();if(!b||!(p>0))return toast('Completá el ticker y un precio objetivo mayor a 0.');const t=b+E('wm').value,l=M().wl,i=l.findIndex(w=>w.t===t),w={t,o:p,p:0,h:0};i<0?l.push(w):l[i]=w;clear('wt','wo');if(window.Notification&&Notification.permission==='default')mx.np();done();mx.wq()},
- wc:i=>{const w=M().wl[i],v=prompt('Nuevo precio objetivo ('+S.cur+')'),p=num(v||'')*fx();if(p>0){w.o=p;w.h=0;done();mx.wq()}},
- wq:async()=>{for(const w of M().wl){try{const us=isUS(w.t);if(us&&!S.ccl)continue;const j=await gj('https://query1.finance.yahoo.com/v8/finance/chart/'+ysym(w.t)+(us?'':'.BA')+'?range=1d&interval=1d'),p=j.chart.result[0].meta.regularMarketPrice*(us?S.ccl:1);if(!(p>0))continue;w.p=p;if(p<=w.o&&!w.h){w.h=1;notify(w)}else if(p>w.o)w.h=0}catch(e){}}if(S&&!locked){save();if(tab==='wl')render()}},
- na:()=>{const v=num(E('nv').value),u=E('nc').value;if(!(v>0))return E('ne').textContent='Ingresá un valor mayor a 0.';if(u==='USD'&&!S.ccl)return E('ne').textContent='Cargá primero el CCL (botón USD de arriba).';
-  M().nw.push({k:E('nk').value,n:E('nn').value.trim(),v,u,r:num(E('nr').value)||0,i:E('ni').value,f:E('nf').value});clear('nn','nv','nr','ni','nf');done()},
- nu:(i,v)=>{const n=num(v);if(n>0){M().nw[i].v=n;done()}},
- f:(k,v)=>{F[k]=k==='t'?v.toUpperCase():v;E('hr').innerHTML=rows()},
- ed:id=>{const z=P().ops.find(x=>x.id===id);opModal(z.t);ed=id;setK(z.k);const set=(i,v)=>E(i).value=v;set('ft',z.t.replace(/\.US$/,''));set('fy',z.ty);set('fd',z.d);set('fc','ARS');set('fq',nf(z.q,8).replace(/\./g,''));set('fp',String(z.k==='d'?z.m:z.p).replace('.',','));set('ff',String(z.f||0).replace('.',','));set('fn',z.note||'')}};
-setInterval(()=>{if(S&&!locked&&S.mas&&S.mas.wl.length)mx.wq()},60000);
-
-const V={mx:['Distribución',dist],wl:['Seguimiento',watch],nw:['Patrimonio',patr],ht:['Hitos',hitos]},X={h:hist};
-const r0=render;render=()=>{const keep=V[tab]?[...E('pane').querySelectorAll('input[id],select[id]')].map(e=>[e.id,e.value,e===document.activeElement]):[];
- r0();if(!S||!P().ops.some(z=>z.k!=='d'))return;const o=P().ops;
- E('tabs').insertAdjacentHTML('beforeend',Object.entries(V).map(([k,[n]])=>`<button class="${tab===k?'on':''}" onclick="tb('${k}')">${n}</button>`).join(''));
- if(V[tab]){E('pane').innerHTML=V[tab][1](o);keep.forEach(([i,v,a])=>{const e=E(i);if(e&&!/^(ob_|nv_)/.test(i)){e.value=v;if(a)e.focus()}})}else if(X[tab])E('pane').insertAdjacentHTML('beforeend',X[tab](o))};
-})();
-</script>
-<style>#tabs{flex-wrap:wrap}#pane td,#pane th{padding:6px 8px;text-align:left;white-space:nowrap}</style>
 </body>
 </html>
